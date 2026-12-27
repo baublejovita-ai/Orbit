@@ -1,38 +1,34 @@
-name: Build Android APK
+name: Build ORBIT Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  export-android:
+  build:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.4.1
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure Godot Android export environment
-        run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
-          cp -a /root/.config/godot "$HOME/.config/"
-          cp -a /root/.local/share/godot/export_templates/4.4.1.stable "$HOME/.local/share/godot/export_templates/"
-          echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> "$HOME/.config/godot/editor_settings-4.4.tres"
-          echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"' >> "$HOME/.config/godot/editor_settings-4.4.tres"
-          test -f "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
-
-      - name: Validate and import project
-        run: godot --headless --editor --path . --quit
-
-      - name: Export Android debug APK
-        run: |
-          mkdir -p build
-          godot --headless --path . --export-debug "Android" build/Orbit-debug.apk
-          test -s build/Orbit-debug.apk
-
-      - uses: actions/upload-artifact@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          name: Orbit-Android-debug
-          path: build/Orbit-debug.apk
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORBIT-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14

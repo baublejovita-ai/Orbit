@@ -1,16 +1,11 @@
-# ORBIT
+# ORBIT — Android Spaceflight
 
-A Godot 4 3D space-flight sandbox prototype.
+Native Android OpenGL ES 2.0 prototype. No Godot runtime or project files.
 
-### Included in this first build
-- 3D lunar outpost scene with a distant planet and stars.
-- Detailed procedural crew capsule, suited astronaut and utility aircraft.
-- EVA oxygen meter, spacewalk toggle and return/refill loop.
-- Capsule oxygen-maker toggle.
-- Aircraft flight-test animation.
-- Android APK export workflow.
+## Build
+GitHub Actions builds a debug APK on every push to main and on manual dispatch. Download **ORBIT-debug-apk** from the workflow run's Artifacts section.
 
-Open with Godot 4.4.1 or newer. This is an early prototype; the GitHub Actions workflow attempts an Android debug export and uploads the APK as a workflow artifact if successful.
-## ChatGPT Bridge (Godot Editor)
+## Controls
+Drag on the screen to steer. Hold the THRUST control to accelerate.
 
-The repository includes an editor plugin at `addons/orbit_chat_bridge/`. It adds an **ORBIT · ChatGPT Bridge** dock. Use **Export project context** to generate `ORBIT_CHAT_CONTEXT.md`, a reviewable snapshot of project scripts and configuration. Review the generated file before sharing it by committing/uploading it to this repository. The bridge does not create a live connection to the ChatGPT Android app and does not upload files automatically.
+This is the first playable 3D flight prototype; additional spacecraft construction, planetary exploration, oxygen systems and simulation features are planned for later iterations.

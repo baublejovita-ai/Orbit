@@ -1,0 +1,58 @@
+package com.orbit.spaceflight;
+
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import android.opengl.Matrix;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.Random;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+
+public class OrbitRenderer implements GLSurfaceView.Renderer {
+    private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], mvp=new float[16];
+    private int program, posHandle, colorHandle, matrixHandle;
+    private FloatBuffer sphere, ship, stars;
+    private int sphereCount, starCount;
+    private volatile float yaw=0,pitch=0,speed=0.15f;
+    private volatile boolean thrust=false;
+    private float travel=0;
+    private final String vertex="attribute vec3 aPosition; uniform mat4 uMVP; void main(){gl_Position=uMVP*vec4(aPosition,1.0);}";
+    private final String fragment="precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}";
+    public void steer(float x,float y){yaw+=x*2.8f;pitch=Math.max(-1.1f,Math.min(1.1f,pitch+y*2.8f));}
+    public void setThrust(boolean b){thrust=b;}
+    @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
+        GLES20.glClearColor(0.008f,0.015f,0.045f,1);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        int vs=shader(GLES20.GL_VERTEX_SHADER,vertex),fs=shader(GLES20.GL_FRAGMENT_SHADER,fragment);
+        program=GLES20.glCreateProgram();GLES20.glAttachShader(program,vs);GLES20.glAttachShader(program,fs);GLES20.glLinkProgram(program);
+        posHandle=GLES20.glGetAttribLocation(program,"aPosition");colorHandle=GLES20.glGetUniformLocation(program,"uColor");matrixHandle=GLES20.glGetUniformLocation(program,"uMVP");
+        sphere=buffer(makeSphere(1,24,16));sphereCount=24*16*6;
+        ship=buffer(new float[]{0,0.12f,0.55f,-0.22f,-0.12f,-0.35f,0.22f,-0.12f,-0.35f, 0,0.12f,0.55f,0,-0.18f,-0.5f,-0.22f,-0.12f,-0.35f, 0,0.12f,0.55f,0.22f,-0.12f,-0.35f,0,-0.18f,-0.5f});
+        Random r=new Random(8);float[] s=new float[900*3];for(int i=0;i<900;i++){s[i*3]=(r.nextFloat()-.5f)*35;s[i*3+1]=(r.nextFloat()-.5f)*22;s[i*3+2]=-r.nextFloat()*45-3;}stars=buffer(s);starCount=900;
+    }
+    private int shader(int type,String src){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s;}
+    private FloatBuffer buffer(float[] a){FloatBuffer b=ByteBuffer.allocateDirect(a.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();b.put(a).position(0);return b;}
+    private float[] makeSphere(float radius,int slices,int stacks){
+        float[] out=new float[slices*stacks*6*3];int k=0;
+        for(int y=0;y<stacks;y++)for(int x=0;x<slices;x++){
+            float[] p1=point(x,y,slices,stacks,radius),p2=point(x+1,y,slices,stacks,radius),p3=point(x,y+1,slices,stacks,radius),p4=point(x+1,y+1,slices,stacks,radius);
+            for(float v:p1)out[k++]=v;for(float v:p3)out[k++]=v;for(float v:p2)out[k++]=v;for(float v:p2)out[k++]=v;for(float v:p3)out[k++]=v;for(float v:p4)out[k++]=v;
+        }return out;
+    }
+    private float[] point(int x,int y,int sl,int st,float r){double a=2*Math.PI*x/sl,b=Math.PI*y/st;return new float[]{(float)(r*Math.sin(b)*Math.cos(a)),(float)(r*Math.cos(b)),(float)(r*Math.sin(b)*Math.sin(a))};}
+    @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,65,(float)w/Math.max(1,h),0.1f,100f);}
+    @Override public void onDrawFrame(GL10 gl){
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
+        if(thrust)speed=Math.min(1.8f,speed+0.006f);else speed=Math.max(0.15f,speed-0.0015f);travel+=speed*0.012f;
+        Matrix.setLookAtM(view,0,0,0,4,0,0,0,0,1,0);Matrix.multiplyMM(vp,0,projection,0,view,0);
+        draw(stars,starCount,GLES20.GL_POINTS,0,0,0,1,0.65f,0.9f,1);
+        draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f+(float)Math.sin(travel)*.2f,-1.1f,-12,2.1f,0.13f,0.42f,0.85f);
+        draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f,-1.1f,-12,2.08f,0.08f,0.22f,0.58f);
+        Matrix.setIdentityM(model,0);Matrix.translateM(model,0,(float)Math.sin(yaw)*.65f,(float)Math.sin(pitch)*.5f,-1.5f);Matrix.rotateM(model,0,-pitch*28,1,0,0);Matrix.rotateM(model,0,-yaw*28,0,1,0);Matrix.scaleM(model,0,.8f,.8f,.8f);drawRaw(ship,9,model,0.72f,0.84f,1,1);
+        if(thrust){Matrix.setIdentityM(model,0);Matrix.translateM(model,0,(float)Math.sin(yaw)*.65f,(float)Math.sin(pitch)*.5f,-2.35f);Matrix.scaleM(model,0,.13f,.13f,.55f);draw(sphere,sphereCount,GLES20.GL_TRIANGLES,0,0,-2.35f,.13f,1,.38f,.06f);}
+    }
+    private void draw(FloatBuffer b,int count,int mode,float x,float y,float z,float scale,float r,float g,float bl){Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,scale,scale,scale);drawRaw(b,count,model,r,g,bl,1);}
+    private void drawRaw(FloatBuffer b,int count,float[] m,float r,float g,float bl,float a){Matrix.multiplyMM(mvp,0,vp,0,m,0);GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(matrixHandle,1,false,mvp,0);GLES20.glUniform4f(colorHandle,r,g,bl,a);GLES20.glEnableVertexAttribArray(posHandle);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,12,b);GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,count);GLES20.glDisableVertexAttribArray(posHandle);}
+}
