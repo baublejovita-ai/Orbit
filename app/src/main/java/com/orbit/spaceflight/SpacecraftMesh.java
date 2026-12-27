@@ -4,7 +4,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Arrays;
 
 /** Procedural UV-mapped spacecraft mesh plus a generated aerospace surface texture. */
 public final class SpacecraftMesh {
@@ -73,7 +75,8 @@ public final class SpacecraftMesh {
                 p(offsetX,tipY,0,(i+.5f)/sides,v1));
         }
     }
-    private static void rocketFin(float angle){rocketFinAt(-.48f,angle);}\n    private static void rocketFinAt(float baseY,float angle){
+    private static void rocketFin(float angle){rocketFinAt(-.48f,angle);}
+    private static void rocketFinAt(float baseY,float angle){
         float ca=(float)Math.cos(angle),sa=(float)Math.sin(angle);
         float[][] q={{.14f,baseY,-.08f},{.34f,baseY-.30f,-.18f},{.20f,baseY+.14f,-.10f}};
         float[][] v=new float[3][3];
