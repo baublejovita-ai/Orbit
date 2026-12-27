@@ -18,6 +18,36 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     private volatile float yaw=0,pitch=0,speed=0.15f;
     private volatile boolean thrust=false;
     private float travel=0;
+
+    private int shipProgram, shipPosHandle, shipUvHandle, shipMatrixHandle, shipTextureHandle;
+    private FloatBuffer detailedShip;
+    private int detailedShipCount, shipTexture;
+    private void initDetailedShip() {
+        String vs="attribute vec3 aPosition; attribute vec2 aUV; uniform mat4 uMVP; varying vec2 vUV; void main(){vUV=aUV;gl_Position=uMVP*vec4(aPosition,1.0);}";
+        String fs="precision mediump float; varying vec2 vUV; uniform sampler2D uTexture; void main(){gl_FragColor=texture2D(uTexture,vUV);}";
+        int v=shader(GLES20.GL_VERTEX_SHADER,vs),f=shader(GLES20.GL_FRAGMENT_SHADER,fs);
+        shipProgram=GLES20.glCreateProgram();GLES20.glAttachShader(shipProgram,v);GLES20.glAttachShader(shipProgram,f);GLES20.glLinkProgram(shipProgram);
+        shipPosHandle=GLES20.glGetAttribLocation(shipProgram,"aPosition");shipUvHandle=GLES20.glGetAttribLocation(shipProgram,"aUV");
+        shipMatrixHandle=GLES20.glGetUniformLocation(shipProgram,"uMVP");shipTextureHandle=GLES20.glGetUniformLocation(shipProgram,"uTexture");
+        float[] data=SpacecraftMesh.build();detailedShipCount=data.length/5;
+        detailedShip=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();detailedShip.put(data).position(0);
+        android.graphics.Bitmap bitmap=SpacecraftMesh.createTexture();int[] tex=new int[1];GLES20.glGenTextures(1,tex,0);shipTexture=tex[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,shipTexture);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,GLES20.GL_TEXTURE_MIN_FILTER,GLES20.GL_LINEAR_MIPMAP_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,GLES20.GL_TEXTURE_MAG_FILTER,GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,GLES20.GL_TEXTURE_WRAP_S,GLES20.GL_REPEAT);GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,GLES20.GL_TEXTURE_WRAP_T,GLES20.GL_REPEAT);
+        android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D,0,bitmap,0);GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);bitmap.recycle();
+    }
+    private void drawDetailedShip() {
+        Matrix.setIdentityM(model,0);Matrix.translateM(model,0,(float)Math.sin(yaw)*.65f,(float)Math.sin(pitch)*.5f,-1.7f);
+        Matrix.rotateM(model,0,-pitch*28,1,0,0);Matrix.rotateM(model,0,-yaw*28,0,1,0);Matrix.scaleM(model,0,.78f,.78f,.78f);
+        Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUseProgram(shipProgram);GLES20.glUniformMatrix4fv(shipMatrixHandle,1,false,mvp,0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,shipTexture);GLES20.glUniform1i(shipTextureHandle,0);
+        detailedShip.position(0);GLES20.glEnableVertexAttribArray(shipPosHandle);GLES20.glVertexAttribPointer(shipPosHandle,3,GLES20.GL_FLOAT,false,20,detailedShip);
+        detailedShip.position(3);GLES20.glEnableVertexAttribArray(shipUvHandle);GLES20.glVertexAttribPointer(shipUvHandle,2,GLES20.GL_FLOAT,false,20,detailedShip);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,detailedShipCount);GLES20.glDisableVertexAttribArray(shipPosHandle);GLES20.glDisableVertexAttribArray(shipUvHandle);
+    }
+
     private final String vertex="attribute vec3 aPosition; uniform mat4 uMVP; void main(){gl_Position=uMVP*vec4(aPosition,1.0);}";
     private final String fragment="precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}";
     public void steer(float x,float y){yaw+=x*2.8f;pitch=Math.max(-1.1f,Math.min(1.1f,pitch+y*2.8f));}
@@ -28,6 +58,7 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
         int vs=shader(GLES20.GL_VERTEX_SHADER,vertex),fs=shader(GLES20.GL_FRAGMENT_SHADER,fragment);
         program=GLES20.glCreateProgram();GLES20.glAttachShader(program,vs);GLES20.glAttachShader(program,fs);GLES20.glLinkProgram(program);
         posHandle=GLES20.glGetAttribLocation(program,"aPosition");colorHandle=GLES20.glGetUniformLocation(program,"uColor");matrixHandle=GLES20.glGetUniformLocation(program,"uMVP");
+        initDetailedShip();
         sphere=buffer(makeSphere(1,24,16));sphereCount=24*16*6;
         ship=buffer(new float[]{0,0.12f,0.55f,-0.22f,-0.12f,-0.35f,0.22f,-0.12f,-0.35f, 0,0.12f,0.55f,0,-0.18f,-0.5f,-0.22f,-0.12f,-0.35f, 0,0.12f,0.55f,0.22f,-0.12f,-0.35f,0,-0.18f,-0.5f});
         Random r=new Random(8);float[] s=new float[900*3];for(int i=0;i<900;i++){s[i*3]=(r.nextFloat()-.5f)*35;s[i*3+1]=(r.nextFloat()-.5f)*22;s[i*3+2]=-r.nextFloat()*45-3;}stars=buffer(s);starCount=900;
@@ -50,7 +81,7 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
         draw(stars,starCount,GLES20.GL_POINTS,0,0,0,1,0.65f,0.9f,1);
         draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f+(float)Math.sin(travel)*.2f,-1.1f,-12,2.1f,0.13f,0.42f,0.85f);
         draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f,-1.1f,-12,2.08f,0.08f,0.22f,0.58f);
-        Matrix.setIdentityM(model,0);Matrix.translateM(model,0,(float)Math.sin(yaw)*.65f,(float)Math.sin(pitch)*.5f,-1.5f);Matrix.rotateM(model,0,-pitch*28,1,0,0);Matrix.rotateM(model,0,-yaw*28,0,1,0);Matrix.scaleM(model,0,.8f,.8f,.8f);drawRaw(ship,9,model,0.72f,0.84f,1,1);
+        drawDetailedShip();
         if(thrust){Matrix.setIdentityM(model,0);Matrix.translateM(model,0,(float)Math.sin(yaw)*.65f,(float)Math.sin(pitch)*.5f,-2.35f);Matrix.scaleM(model,0,.13f,.13f,.55f);draw(sphere,sphereCount,GLES20.GL_TRIANGLES,0,0,-2.35f,.13f,1,.38f,.06f);}
     }
     private void draw(FloatBuffer b,int count,int mode,float x,float y,float z,float scale,float r,float g,float bl){Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,scale,scale,scale);drawRaw(b,count,model,r,g,bl,1);}
