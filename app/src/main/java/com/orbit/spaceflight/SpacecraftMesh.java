@@ -17,24 +17,59 @@ public final class SpacecraftMesh {
 
     public static float[] build(){
         V.clear();
-        // Elliptical multi-ring fuselage, nose points forward (+Z).
-        float[] z={-.78f,-.61f,-.35f,-.02f,.30f,.55f,.76f};
-        float[] rx={.17f,.22f,.24f,.22f,.17f,.10f,.012f};
-        float[] ry={.14f,.17f,.18f,.17f,.13f,.08f,.012f};
-        int sides=24;
-        for(int r=0;r<z.length-1;r++)for(int s=0;s<sides;s++){
-            double a=2*Math.PI*s/sides,b=2*Math.PI*(s+1)/sides;
-            float[] a0=p((float)Math.cos(a)*rx[r],(float)Math.sin(a)*ry[r],z[r],s/(float)sides,r*.15f);
-            float[] b0=p((float)Math.cos(b)*rx[r],(float)Math.sin(b)*ry[r],z[r],(s+1)/(float)sides,r*.15f);
-            float[] a1=p((float)Math.cos(a)*rx[r+1],(float)Math.sin(a)*ry[r+1],z[r+1],s/(float)sides,(r+1)*.15f);
-            float[] b1=p((float)Math.cos(b)*rx[r+1],(float)Math.sin(b)*ry[r+1],z[r+1],(s+1)/(float)sides,(r+1)*.15f);
-            quad(a0,b0,b1,a1);
+        // Vertical launch vehicle: crew capsule, payload fairing, stacked propellant tanks and engine.
+        rocketTube(-.58f,.48f,.205f,32,.05f,.43f);
+        rocketTube(-.63f,-.48f,.215f,32,.43f,.50f);
+        rocketTube(-.49f,-.44f,.222f,32,.50f,.53f);
+        rocketTube(.38f,.46f,.214f,32,.53f,.56f);
+        rocketCone(.46f,.94f,.205f,32,.56f,.76f);
+        ellipsoid(0,.40f,0,.205f,.19f,.205f,24,14,.12f,.40f);
+        // Dark forward viewport and bright rim.
+        ellipsoid(0,.43f,.178f,.072f,.055f,.025f,18,10,.78f,.94f);
+        rocketTube(-.76f,-.60f,.135f,28,.25f,.40f);
+        rocketCone(-.91f,-.68f,.135f,28,.40f,.48f);
+        // Four swept landing / stabilizing fins around the lower tank.
+        for(int i=0;i<4;i++)rocketFin(i*(float)Math.PI/2);
+        // Twin strap-on boosters.
+        for(int side=-1;side<=1;side+=2){
+            if(side==0)continue;
+            rocketTube(-.62f,.34f,.085f,20,.18f,.42f,side*.30f);
+            rocketCone(.34f,.53f,.085f,20,.42f,.55f,side*.30f);
+            rocketTube(-.67f,-.57f,.092f,20,.55f,.61f,side*.30f);
         }
-        wing(-1);wing(1);fin(-1);fin(1);
-        ellipsoid(0,.145f,.22f,.105f,.045f,.22f,20,10,.50f,.82f);
-        cylinder(-.115f,-.025f,-.69f,.073f,.28f,18);cylinder(.115f,-.025f,-.69f,.073f,.28f,18);
-        ellipsoid(0,.18f,-.20f,.035f,.025f,.12f,12,8,.12f,.96f);
-        float[] out=new float[V.size()];for(int i=0;i<out.length;i++)out[i]=V.get(i);return out;
+        // Metallic stage rings and service markings.
+        rocketTube(-.51f,-.47f,.224f,32,.82f,.86f);
+        rocketTube(-.08f,-.055f,.209f,32,.87f,.91f);
+        rocketTube(.37f,.40f,.219f,32,.92f,.96f);
+        rocketTube(-.78f,-.73f,.145f,28,.62f,.68f);
+        return toArray();
+    }
+    private static float[] toArray(){float[] out=new float[V.size()];for(int i=0;i<out.length;i++)out[i]=V.get(i);return out;}
+    private static void rocketTube(float y0,float y1,float r,int sides,float v0,float v1){rocketTube(y0,y1,r,sides,v0,v1,0);}
+    private static void rocketTube(float y0,float y1,float r,int sides,float v0,float v1,float offsetX){
+        for(int i=0;i<sides;i++){double a=2*Math.PI*i/sides,b=2*Math.PI*(i+1)/sides;
+            float[] p0=p(offsetX+(float)Math.cos(a)*r,y0,(float)Math.sin(a)*r,i/(float)sides,v0);
+            float[] p1=p(offsetX+(float)Math.cos(b)*r,y0,(float)Math.sin(b)*r,(i+1)/(float)sides,v0);
+            float[] p2=p(offsetX+(float)Math.cos(b)*r,y1,(float)Math.sin(b)*r,(i+1)/(float)sides,v1);
+            float[] p3=p(offsetX+(float)Math.cos(a)*r,y1,(float)Math.sin(a)*r,i/(float)sides,v1);
+            quad(p0,p1,p2,p3);
+        }
+    }
+    private static void rocketCone(float baseY,float tipY,float r,int sides,float v0,float v1){rocketCone(baseY,tipY,r,sides,v0,v1,0);}
+    private static void rocketCone(float baseY,float tipY,float r,int sides,float v0,float v1,float offsetX){
+        for(int i=0;i<sides;i++){double a=2*Math.PI*i/sides,b=2*Math.PI*(i+1)/sides;
+            tri(p(offsetX+(float)Math.cos(a)*r,baseY,(float)Math.sin(a)*r,i/(float)sides,v0),
+                p(offsetX+(float)Math.cos(b)*r,baseY,(float)Math.sin(b)*r,(i+1)/(float)sides,v0),
+                p(offsetX,tipY,0,(i+.5f)/sides,v1));
+        }
+    }
+    private static void rocketFin(float angle){
+        float ca=(float)Math.cos(angle),sa=(float)Math.sin(angle);
+        float[][] q={{.14f,-.48f,-.08f},{.34f,-.78f,-.18f},{.20f,-.34f,-.10f}};
+        float[][] v=new float[3][3];
+        for(int i=0;i<3;i++){float x=q[i][0],z=q[i][2];v[i][0]=x*ca-z*sa;v[i][1]=q[i][1];v[i][2]=x*sa+z*ca;}
+        tri(p(v[0][0],v[0][1],v[0][2],.04f,.20f),p(v[1][0],v[1][1],v[1][2],.24f,.20f),p(v[2][0],v[2][1],v[2][2],.12f,.45f));
+        tri(p(v[0][0],v[0][1]-.035f,v[0][2],.04f,.20f),p(v[2][0],v[2][1]-.035f,v[2][2],.12f,.45f),p(v[1][0],v[1][1]-.035f,v[1][2],.24f,.20f));
     }
     private static void wing(int side){
         float s=side;
