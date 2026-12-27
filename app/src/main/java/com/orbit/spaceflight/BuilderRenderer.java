@@ -15,8 +15,8 @@ import javax.microedition.khronos.opengles.GL10;
 public final class BuilderRenderer implements GLSurfaceView.Renderer {
     private final float[] projection=new float[16],view=new float[16],vp=new float[16],model=new float[16],mvp=new float[16];
     private int program,pos,color,matrix;
-    private FloatBuffer cylinder,cone,sphere,grid;
-    private int cylinderCount,coneCount,sphereCount,gridCount;
+    private FloatBuffer cylinder,cone,sphere,grid,fin;
+    private int cylinderCount,coneCount,sphereCount,gridCount,finCount;
     private volatile ArrayList<String> parts=new ArrayList<>();
     private volatile float orbitX=-18f,orbitY=24f,zoom=7.5f;
 
@@ -35,7 +35,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         cylinder=buffer(makeCylinder(32));cylinderCount=32*6;
         cone=buffer(makeCone(32));coneCount=32*3;
         sphere=buffer(makeSphere(24,16));sphereCount=24*16*6;
-        grid=buffer(makeGrid());gridCount=41*2+41*2;
+        grid=buffer(makeGrid());gridCount=41*2+41*2;fin=buffer(makeFin());finCount=6;
     }
     private int shader(int type,String src){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s;}
     private FloatBuffer buffer(float[] a){FloatBuffer b=ByteBuffer.allocateDirect(a.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();b.put(a).position(0);return b;}
@@ -43,7 +43,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     private float[] makeCone(int n){float[] a=new float[n*9];int k=0;for(int i=0;i<n;i++){double x=2*Math.PI*i/n,y=2*Math.PI*(i+1)/n;a[k++]=0;a[k++]=1;a[k++]=0;a[k++]=(float)Math.cos(x);a[k++]=-1;a[k++]=(float)Math.sin(x);a[k++]=(float)Math.cos(y);a[k++]=-1;a[k++]=(float)Math.sin(y);}return a;}
     private float[] makeSphere(int sl,int st){float[] a=new float[sl*st*18];int k=0;for(int y=0;y<st;y++)for(int x=0;x<sl;x++){float[] p=sp(x,y,sl,st),q=sp(x+1,y,sl,st),r=sp(x,y+1,sl,st),s=sp(x+1,y+1,sl,st);for(float z:new float[]{p[0],p[1],p[2],r[0],r[1],r[2],q[0],q[1],q[2],q[0],q[1],q[2],r[0],r[1],r[2],s[0],s[1],s[2]})a[k++]=z;}return a;}
     private float[] sp(int x,int y,int sl,int st){double a=2*Math.PI*x/sl,b=Math.PI*y/st;return new float[]{(float)(Math.sin(b)*Math.cos(a)),(float)Math.cos(b),(float)(Math.sin(b)*Math.sin(a))};}
-    private float[] makeGrid(){float[] a=new float[41*2*3*2];int k=0;for(int i=-20;i<=20;i++){a[k++]=i*.25f;a[k++]=-.02f;a[k++]=-5;a[k++]=i*.25f;a[k++]=-.02f;a[k++]=5;a[k++]=-5;a[k++]=-.02f;a[k++]=i*.25f;a[k++]=5;a[k++]=-.02f;a[k++]=i*.25f;}return a;}
+    private float[] makeFin(){return new float[]{0,0,0, 0,0,-.55f, 0,.72f,-.35f, 0,0,0, 0,.72f,-.35f, 0,.08f,.18f};}\n    private float[] makeGrid(){float[] a=new float[41*2*3*2];int k=0;for(int i=-20;i<=20;i++){a[k++]=i*.25f;a[k++]=-.02f;a[k++]=-5;a[k++]=i*.25f;a[k++]=-.02f;a[k++]=5;a[k++]=-5;a[k++]=-.02f;a[k++]=i*.25f;a[k++]=5;a[k++]=-.02f;a[k++]=i*.25f;}return a;}
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,38,(float)w/Math.max(1,h),.1f,60f);}
     @Override public void onDrawFrame(GL10 gl){
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
@@ -63,6 +63,6 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     }
     private float height(String p){if(p.equals("CAPSULE"))return .72f;if(p.equals("NOSE"))return .48f;if(p.equals("ENGINE"))return .42f;if(p.equals("BOOSTER"))return 1.1f;if(p.equals("FINS"))return .16f;if(p.equals("DECOUPLER"))return .13f;return 1.0f;}
     private float radius(String p){if(p.equals("CAPSULE"))return .38f;if(p.equals("NOSE"))return .32f;if(p.equals("ENGINE"))return .27f;if(p.equals("BOOSTER"))return .43f;if(p.equals("FINS"))return .34f;if(p.equals("DECOUPLER"))return .34f;return .34f;}
-    private void draw(FloatBuffer b,int count,float y,float sx,float sy,int c){Matrix.setIdentityM(model,0);Matrix.translateM(model,0,0,y,0);Matrix.scaleM(model,0,sx,sy,sx);drawRaw(b,count,GLES20.GL_TRIANGLES,c);}
+    private void draw(FloatBuffer b,int count,float y,float sx,float sy,int c){drawAt(b,count,0,y,0,sx,sy,sx,c);}\n    private void drawAt(FloatBuffer b,int count,float x,float y,float z,float sx,float sy,float sz,int c){Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);drawRaw(b,count,GLES20.GL_TRIANGLES,c);}
     private void drawRaw(FloatBuffer b,int count,int mode,int c){Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(matrix,1,false,mvp,0);GLES20.glUniform4f(color,((c>>16)&255)/255f,((c>>8)&255)/255f,(c&255)/255f,1);GLES20.glEnableVertexAttribArray(pos);GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,12,b);GLES20.glDrawArrays(mode,0,count);GLES20.glDisableVertexAttribArray(pos);}
 }
