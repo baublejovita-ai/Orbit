@@ -28,8 +28,8 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         GLES20.glClearColor(.018f,.031f,.058f,1f);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
-        String vs="attribute vec3 aPosition; uniform mat4 uMVP; varying float vLight; void main(){vLight=.72+.28*max(aPosition.y,0.0);gl_Position=uMVP*vec4(aPosition,1.0);}";
-        String fs="precision mediump float; uniform vec4 uColor; varying float vLight; void main(){gl_FragColor=vec4(uColor.rgb*vLight,uColor.a);}";
+        String vs="attribute vec3 aPosition; uniform mat4 uMVP; varying vec3 vNormal; void main(){vNormal=normalize(vec3(aPosition.x,aPosition.y*.32,aPosition.z));gl_Position=uMVP*vec4(aPosition,1.0);}";
+        String fs="precision mediump float; uniform vec4 uColor; varying vec3 vNormal; void main(){vec3 n=normalize(vNormal);vec3 l=normalize(vec3(-.48,.72,.62));float d=max(dot(n,l),0.0);float s=pow(max(dot(reflect(-l,n),vec3(0.0,0.0,1.0)),0.0),20.0)*.24;vec3 base=uColor.rgb*(.30+.70*d);gl_FragColor=vec4(base+vec3(s),uColor.a);}";
         int v=shader(GLES20.GL_VERTEX_SHADER,vs), f=shader(GLES20.GL_FRAGMENT_SHADER,fs);
         program=GLES20.glCreateProgram();GLES20.glAttachShader(program,v);GLES20.glAttachShader(program,f);GLES20.glLinkProgram(program);
         positionHandle=GLES20.glGetAttribLocation(program,"aPosition");
@@ -39,7 +39,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         cone=buffer(makeCone(40));coneCount=40*3;
         sphere=buffer(makeSphere(28,18));sphereCount=28*18*6;
         grid=buffer(makeGrid());gridCount=41*4;
-        fin=buffer(new float[]{0,0,0, 0,0,-.58f, 0,.72f,-.35f, 0,0,0, 0,.72f,-.35f, 0,.08f,.18f});
+        fin=buffer(makeFin());
     }
     private int shader(int type,String source){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,source);GLES20.glCompileShader(s);return s;}
     private FloatBuffer buffer(float[] data){FloatBuffer b=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();b.put(data).position(0);return b;}
@@ -67,7 +67,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         }return out;
     }
     private float[] point(int x,int y,int sl,int st){double a=2*Math.PI*x/sl,b=Math.PI*y/st;return new float[]{(float)(Math.sin(b)*Math.cos(a)),(float)Math.cos(b),(float)(Math.sin(b)*Math.sin(a))};}
-    private float[] makeGrid(){
+    private float[] makeFin(){return new float[]{-.08f,0,0,-.08f,0,-.58f,-.08f,.72f,-.35f,.08f,0,0,.08f,.72f,-.35f,.08f,0,-.58f,-.08f,0,0,-.08f,.72f,-.35f,.08f,.72f,-.35f,-.08f,0,0,.08f,.72f,-.35f,.08f,0,0,-.08f,0,-.58f,.08f,0,-.58f,.08f,.72f,-.35f,-.08f,.72f,-.35f,-.08f,0,-.58f,.08f,.72f,-.35f,.08f,0,-.58f};}\n    private float[] makeGrid(){
         float[] out=new float[41*12];int k=0;
         for(int i=-20;i<=20;i++){
             out[k++]=i*.25f;out[k++]=-.02f;out[k++]=-5;out[k++]=i*.25f;out[k++]=-.02f;out[k++]=5;
@@ -118,7 +118,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
                     for(int f=0;f<4;f++){
                         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,0,cy-h*.35f,0);
                         Matrix.rotateM(model,0,f*90,0,1,0);Matrix.scaleM(model,0,r*1.7f,h*.65f,r*.35f);
-                        drawRaw(fin,6,GLES20.GL_TRIANGLES,0xffaebdca);
+                        drawRaw(fin,24,GLES20.GL_TRIANGLES,0xffaebdca);
                     }
                 }
             }
