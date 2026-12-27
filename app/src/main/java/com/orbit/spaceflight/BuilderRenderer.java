@@ -74,8 +74,8 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     private float[] makeGrid(){
         float[] out=new float[41*12];int k=0;
         for(int i=-20;i<=20;i++){
-            out[k++]=i*.25f;out[k++]=-.02f;out[k++]=-5;out[k++]=i*.25f;out[k++]=-.02f;out[k++]=5;
-            out[k++]=-5;out[k++]=-.02f;out[k++]=i*.25f;out[k++]=5;out[k++]=-.02f;out[k++]=i*.25f;
+            out[k++]=i*.25f;out[k++]=-1.32f;out[k++]=-5;out[k++]=i*.25f;out[k++]=-1.32f;out[k++]=5;
+            out[k++]=-5;out[k++]=-1.32f;out[k++]=i*.25f;out[k++]=5;out[k++]=-1.32f;out[k++]=i*.25f;
         }return out;
     }
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,38,(float)w/Math.max(1,h),.1f,60f);}
