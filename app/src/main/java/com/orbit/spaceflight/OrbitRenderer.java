@@ -43,7 +43,7 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,GLES20.GL_TEXTURE_WRAP_S,GLES20.GL_REPEAT);GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,GLES20.GL_TEXTURE_WRAP_T,GLES20.GL_REPEAT);
         android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D,0,bitmap,0);GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);bitmap.recycle();
     }
-    private void drawDetailedShip() {
+    private synchronized void drawDetailedShip() {
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,(float)Math.sin(yaw)*.65f,(float)Math.sin(pitch)*.5f,-1.7f);
         Matrix.rotateM(model,0,-pitch*28,1,0,0);Matrix.rotateM(model,0,-yaw*28,0,1,0);Matrix.scaleM(model,0,.78f,.78f,.78f);
         Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUseProgram(shipProgram);GLES20.glUniformMatrix4fv(shipMatrixHandle,1,false,mvp,0);
@@ -57,6 +57,19 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     private final String fragment="precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}";
     public void steer(float x,float y){yaw+=x*2.8f;pitch=Math.max(-1.1f,Math.min(1.1f,pitch+y*2.8f));}
     public void setThrust(boolean b){thrust=b&&fuel>0;}
+    public synchronized boolean stage(){
+        if(buildParts.size()<2)return false;
+        int cut=-1;
+        for(int i=buildParts.size()-1;i>=0;i--){if(buildParts.get(i).equals("DECOUPLER")){cut=i;break;}}
+        if(cut>=0){while(buildParts.size()>cut)buildParts.remove(buildParts.size()-1);}
+        else {buildParts.remove(buildParts.size()-1);}
+        float[] data=SpacecraftMesh.build(buildParts);
+        detailedShipCount=data.length/5;
+        detailedShip=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        detailedShip.put(data).position(0);
+        thrust=false;
+        return true;
+    }
     public float getAltitude(){return altitude;}
     public float getSpeed(){return speed*420f;}
     public float getFuel(){return fuel;}
