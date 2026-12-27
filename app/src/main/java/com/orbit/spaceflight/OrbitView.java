@@ -17,4 +17,7 @@ public class OrbitView extends GLSurfaceView {
     }
     public void steer(float x,float y){renderer.steer(x,y);}
     public void setThrust(boolean on){renderer.setThrust(on);}
+    public float getAltitude(){return renderer.getAltitude();}
+    public float getSpeed(){return renderer.getSpeed();}
+    public float getFuel(){return renderer.getFuel();}
 }
