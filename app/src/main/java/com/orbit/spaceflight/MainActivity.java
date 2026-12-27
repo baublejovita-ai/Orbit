@@ -35,7 +35,6 @@ public class MainActivity extends Activity {
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
         t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return t;
     }
-    private LinearLayout.Layout(int width,int height){return null;}
     private void saveParts(){prefs.edit().putString("parts",android.text.TextUtils.join("|",parts)).apply();}
     private void sync(){if(builder!=null)builder.setParts(parts);saveParts();}
     private void showBuilder(){
