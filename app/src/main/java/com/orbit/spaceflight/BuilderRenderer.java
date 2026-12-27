@@ -67,7 +67,8 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         }return out;
     }
     private float[] point(int x,int y,int sl,int st){double a=2*Math.PI*x/sl,b=Math.PI*y/st;return new float[]{(float)(Math.sin(b)*Math.cos(a)),(float)Math.cos(b),(float)(Math.sin(b)*Math.sin(a))};}
-    private float[] makeFin(){return new float[]{-.08f,0,0,-.08f,0,-.58f,-.08f,.72f,-.35f,.08f,0,0,.08f,.72f,-.35f,.08f,0,-.58f,-.08f,0,0,-.08f,.72f,-.35f,.08f,.72f,-.35f,-.08f,0,0,.08f,.72f,-.35f,.08f,0,0,-.08f,0,-.58f,.08f,0,-.58f,.08f,.72f,-.35f,-.08f,.72f,-.35f,-.08f,0,-.58f,.08f,.72f,-.35f,.08f,0,-.58f};}\n    private float[] makeGrid(){
+    private float[] makeFin(){return new float[]{-.08f,0,0,-.08f,0,-.58f,-.08f,.72f,-.35f,.08f,0,0,.08f,.72f,-.35f,.08f,0,-.58f,-.08f,0,0,-.08f,.72f,-.35f,.08f,.72f,-.35f,-.08f,0,0,.08f,.72f,-.35f,.08f,0,0,-.08f,0,-.58f,.08f,0,-.58f,.08f,.72f,-.35f,-.08f,.72f,-.35f,-.08f,0,-.58f,.08f,.72f,-.35f,.08f,0,-.58f};}
+    private float[] makeGrid(){
         float[] out=new float[41*12];int k=0;
         for(int i=-20;i<=20;i++){
             out[k++]=i*.25f;out[k++]=-.02f;out[k++]=-5;out[k++]=i*.25f;out[k++]=-.02f;out[k++]=5;
