@@ -21,7 +21,6 @@ var last_drag := Vector2.ZERO
 
 func _ready() -> void:
 	_make_environment()
-	_make_surface()
 	_make_capsule()
 	_make_astronaut()
 	_make_aircraft()
@@ -269,7 +268,7 @@ func _input(event: InputEvent) -> void:
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distance = minf(32,distance+1)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		var d := event.position-last_drag
+		var d: Vector2 = event.position-last_drag
 		last_drag = event.position
 		yaw -= d.x*0.006
 		pitch = clampf(pitch-d.y*0.004,-1,0.35)
