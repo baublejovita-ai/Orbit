@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         String saved=prefs.getString("parts","");
         if(!saved.isEmpty()) parts.addAll(Arrays.asList(saved.split("\\|")));
         else {parts.add("NOSE");parts.add("CAPSULE");parts.add("FUEL TANK");parts.add("FUEL TANK");parts.add("ENGINE");saveParts();}
-        showBuilder();
+        showMainMenu();
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){
@@ -39,6 +39,59 @@ public class MainActivity extends Activity {
     }
     private void saveParts(){prefs.edit().putString("parts",android.text.TextUtils.join("|",parts)).apply();}
     private void sync(){if(builder!=null)builder.setParts(parts);saveParts();}
+    private TextView menuButton(String label, boolean primary){
+        TextView b=text(label,14,Color.WHITE,true);b.setGravity(Gravity.CENTER);
+        b.setBackground(bg(primary?0xff2475d8:0xe6192d43,primary?0xff70b4ff:0xff405b78,12));
+        b.setPadding(dp(20),0,dp(20),0);return b;
+    }
+    private void showMainMenu(){
+        flight=false;root=new FrameLayout(this);root.setBackgroundColor(0xff050b16);
+        BuilderView backdrop=new BuilderView();backdrop.setParts(Arrays.asList("NOSE","CAPSULE","FUEL TANK","FUEL TANK","ENGINE"));
+        backdrop.setShowcase(true);root.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));builder=backdrop;
+        View shade=new View(this);shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xe608101d,0x78101b2c,0x16101b2c}));root.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(28),dp(24),dp(28),dp(22));
+        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,-1);root.addView(content,cp);
+        TextView logo=text("ORBIT",34,0xfff3f8ff,true);logo.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);content.addView(logo,new LinearLayout.LayoutParams(-1,dp(52)));
+        TextView sub=text("SPACEFLIGHT",11,0xff8fb4d8,true);sub.setGravity(Gravity.LEFT|Gravity.TOP);content.addView(sub,new LinearLayout.LayoutParams(-1,dp(24)));
+        Space gap=new Space(this);content.addView(gap,new LinearLayout.LayoutParams(1,0,1));
+        LinearLayout menu=new LinearLayout(this);menu.setOrientation(LinearLayout.VERTICAL);menu.setGravity(Gravity.LEFT);
+        TextView play=menuButton("PLAY  ↗",true);menu.addView(play,new LinearLayout.LayoutParams(dp(220),dp(52)));
+        TextView build=menuButton("BUILD ROCKET",false);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(220),dp(46));bp.topMargin=dp(9);menu.addView(build,bp);
+        TextView mods=menuButton("MODS",false);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(220),dp(42));mp.topMargin=dp(7);menu.addView(mods,mp);
+        TextView settings=menuButton("SETTINGS",false);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(220),dp(42));sp.topMargin=dp(7);menu.addView(settings,sp);
+        TextView credits=menuButton("CREDITS",false);LinearLayout.LayoutParams crp=new LinearLayout.LayoutParams(dp(220),dp(42));crp.topMargin=dp(7);menu.addView(credits,crp);
+        content.addView(menu);
+        TextView footer=text("3D SPACEFLIGHT SANDBOX  •  EARLY DEVELOPMENT",9,0xff8096af,true);footer.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(34));fp.topMargin=dp(10);content.addView(footer,fp);
+        play.setOnClickListener(v->showFlight());build.setOnClickListener(v->showBuilder());
+        mods.setOnClickListener(v->showInfo("MODS","MOD SUPPORT","Mod loading is not available yet.\n\nThe mods section is reserved for community-made parts, spacecraft and visual packs."));
+        settings.setOnClickListener(v->showSettings());credits.setOnClickListener(v->showInfo("CREDITS","MADE FOR SPACE ENTHUSIASTS","ORBIT\nAn original 3D spaceflight project.\n\nBuilt with Android, Java and OpenGL ES.\n\nInspired by the creativity of space sandbox games."));
+        setContentView(root);
+    }
+    private void showInfo(String title,String heading,String message){
+        root=new FrameLayout(this);root.setBackgroundColor(0xff081321);
+        BuilderView backdrop=new BuilderView();backdrop.setParts(Arrays.asList("NOSE","CAPSULE","FUEL TANK","ENGINE"));backdrop.setShowcase(true);
+        root.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));builder=backdrop;
+        View shade=new View(this);shade.setBackgroundColor(0xd9081422);root.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(24),dp(22),dp(24),dp(22));
+        FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,-1);root.addView(panel,pp);
+        TextView brand=text("ORBIT  /  "+title,13,0xff9ec8ef,true);brand.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);panel.addView(brand,new LinearLayout.LayoutParams(-1,dp(44)));
+        TextView h=text(heading,23,Color.WHITE,true);h.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(70));hp.topMargin=dp(28);panel.addView(h,hp);
+        TextView body=text(message,14,0xffc0d0e0,false);body.setGravity(Gravity.TOP|Gravity.LEFT);body.setLineSpacing(dp(5),1f);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,0,1);bp.topMargin=dp(12);panel.addView(body,bp);
+        TextView back=menuButton("←  MAIN MENU",true);panel.addView(back,new LinearLayout.LayoutParams(dp(190),dp(48)));back.setOnClickListener(v->showMainMenu());
+        setContentView(root);
+    }
+    private void showSettings(){
+        root=new FrameLayout(this);root.setBackgroundColor(0xff081321);
+        BuilderView backdrop=new BuilderView();backdrop.setParts(Arrays.asList("NOSE","CAPSULE","FUEL TANK","ENGINE"));backdrop.setShowcase(true);root.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));builder=backdrop;
+        View shade=new View(this);shade.setBackgroundColor(0xe6081422);root.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(24),dp(22),dp(24),dp(22));root.addView(panel,new FrameLayout.LayoutParams(-1,-1));
+        TextView head=text("ORBIT  /  SETTINGS",14,0xff9ec8ef,true);head.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);panel.addView(head,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView note=text("GAME SETTINGS",22,Color.WHITE,true);note.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams nl=new LinearLayout.LayoutParams(-1,dp(64));nl.topMargin=dp(18);panel.addView(note,nl);
+        CheckBox tips=new CheckBox(this);tips.setText("Show control hints");tips.setTextColor(Color.WHITE);tips.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff72b7f4));tips.setChecked(getPreferences(0).getBoolean("hints",true));panel.addView(tips,new LinearLayout.LayoutParams(-1,dp(52)));tips.setOnCheckedChangeListener((b,v)->getPreferences(0).edit().putBoolean("hints",v).apply());
+        TextView info=text("More graphics, audio and control options will be added as the game develops.",13,0xffb5c6d8,false);info.setGravity(Gravity.TOP|Gravity.LEFT);LinearLayout.LayoutParams il=new LinearLayout.LayoutParams(-1,0,1);il.topMargin=dp(16);panel.addView(info,il);
+        TextView back=menuButton("←  MAIN MENU",true);panel.addView(back,new LinearLayout.LayoutParams(dp(190),dp(48)));back.setOnClickListener(v->showMainMenu());setContentView(root);
+    }
     private void showBuilder(){
         flight=false;
         root=new FrameLayout(this);root.setBackgroundColor(0xff080e19);
@@ -148,7 +201,7 @@ public class MainActivity extends Activity {
     private class BuilderView extends android.opengl.GLSurfaceView {
         private final BuilderRenderer renderer;
         private float lastX,lastY,lastSpan;
-        BuilderView(){super(MainActivity.this);setEGLContextClientVersion(2);renderer=new BuilderRenderer();setRenderer(renderer);setRenderMode(RENDERMODE_CONTINUOUSLY);}
+        BuilderView(){super(MainActivity.this);setEGLContextClientVersion(2);renderer=new BuilderRenderer();setRenderer(renderer);setRenderMode(RENDERMODE_CONTINUOUSLY);}\n        void setShowcase(boolean value){renderer.setShowcase(value);}
         void setParts(List<String> value){renderer.setParts(value);}
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             if(e.getPointerCount()==1){
