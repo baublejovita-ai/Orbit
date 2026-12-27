@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
         prefs=getSharedPreferences("orbit_vehicle",MODE_PRIVATE);
         String saved=prefs.getString("parts","");
         if(!saved.isEmpty()) parts.addAll(Arrays.asList(saved.split("\\|")));
+        else {parts.add("NOSE");parts.add("CAPSULE");parts.add("FUEL TANK");parts.add("FUEL TANK");parts.add("ENGINE");saveParts();}
         showBuilder();
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
