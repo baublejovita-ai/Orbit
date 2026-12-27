@@ -100,8 +100,11 @@ public class MainActivity extends Activity {
 
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(18),0,dp(18),0);
         header.setBackgroundColor(0xff0c1727);
+        TextView backMenu=text("←",22,0xffdcecff,true);backMenu.setBackground(bg(0xff17283c,0xff304a66,10));
+        header.addView(backMenu,new LinearLayout.LayoutParams(dp(42),dp(38)));
+        backMenu.setOnClickListener(v->showMainMenu());
         TextView brand=text("ORBIT",20,0xfff1f6fc,true);
-        header.addView(brand,new LinearLayout.LayoutParams(-2,dp(58)));
+        LinearLayout.LayoutParams brandLp=new LinearLayout.LayoutParams(-2,dp(58));brandLp.leftMargin=dp(12);header.addView(brand,brandLp);
         TextView sub=text("  /  VEHICLE WORKSHOP",11,0xff829bb7,true);
         header.addView(sub,new LinearLayout.LayoutParams(0,dp(58),1));
         TextView save=text("SAVE",11,0xffdcecff,true);save.setPadding(dp(15),0,dp(15),0);save.setBackground(bg(0xff182b42,0xff29435f,12));
