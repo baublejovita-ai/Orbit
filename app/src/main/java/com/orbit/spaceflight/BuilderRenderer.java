@@ -8,6 +8,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
@@ -15,8 +16,8 @@ import javax.microedition.khronos.opengles.GL10;
 public final class BuilderRenderer implements GLSurfaceView.Renderer {
     private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], mvp=new float[16];
     private int program, positionHandle, colorHandle, matrixHandle;
-    private FloatBuffer cylinder, cone, sphere, grid, fin;
-    private int cylinderCount, coneCount, sphereCount, gridCount;
+    private FloatBuffer cylinder, cone, sphere, grid, fin, stars;
+    private int cylinderCount, coneCount, sphereCount, gridCount, starCount;
     private volatile ArrayList<String> parts=new ArrayList<>();
     private volatile float orbitX=-12f, orbitY=22f, zoom=7.4f;
 
@@ -28,7 +29,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         GLES20.glClearColor(.018f,.031f,.058f,1f);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
-        String vs="attribute vec3 aPosition; uniform mat4 uMVP; varying vec3 vNormal; void main(){vNormal=normalize(vec3(aPosition.x,aPosition.y*.32,aPosition.z));gl_Position=uMVP*vec4(aPosition,1.0);}";
+        String vs="attribute vec3 aPosition; uniform mat4 uMVP; varying vec3 vNormal; void main(){vNormal=normalize(vec3(aPosition.x,aPosition.y*.32,aPosition.z));gl_PointSize=2.0;gl_Position=uMVP*vec4(aPosition,1.0);}";
         String fs="precision mediump float; uniform vec4 uColor; varying vec3 vNormal; void main(){vec3 n=normalize(vNormal);vec3 l=normalize(vec3(-.48,.72,.62));float d=max(dot(n,l),0.0);float s=pow(max(dot(reflect(-l,n),vec3(0.0,0.0,1.0)),0.0),20.0)*.24;vec3 base=uColor.rgb*(.30+.70*d);gl_FragColor=vec4(base+vec3(s),uColor.a);}";
         int v=shader(GLES20.GL_VERTEX_SHADER,vs), f=shader(GLES20.GL_FRAGMENT_SHADER,fs);
         program=GLES20.glCreateProgram();GLES20.glAttachShader(program,v);GLES20.glAttachShader(program,f);GLES20.glLinkProgram(program);
@@ -39,6 +40,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         cone=buffer(makeCone(40));coneCount=40*3;
         sphere=buffer(makeSphere(28,18));sphereCount=28*18*6;
         grid=buffer(makeGrid());gridCount=41*4;
+        stars=buffer(makeStars(260));starCount=260;
         fin=buffer(makeFin());
     }
     private int shader(int type,String source){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,source);GLES20.glCompileShader(s);return s;}
@@ -68,6 +70,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     }
     private float[] point(int x,int y,int sl,int st){double a=2*Math.PI*x/sl,b=Math.PI*y/st;return new float[]{(float)(Math.sin(b)*Math.cos(a)),(float)Math.cos(b),(float)(Math.sin(b)*Math.sin(a))};}
     private float[] makeFin(){return new float[]{-.08f,0,0,-.08f,0,-.58f,-.08f,.72f,-.35f,.08f,0,0,.08f,.72f,-.35f,.08f,0,-.58f,-.08f,0,0,-.08f,0,-.58f,.08f,0,-.58f,-.08f,0,0,.08f,0,-.58f,.08f,0,0,-.08f,0,-.58f,-.08f,.72f,-.35f,.08f,.72f,-.35f,-.08f,0,-.58f,.08f,.72f,-.35f,.08f,0,-.58f,-.08f,.72f,-.35f,-.08f,0,0,.08f,0,0,-.08f,.72f,-.35f,.08f,0,0,.08f,.72f,-.35f};}
+    private float[] makeStars(int count){Random random=new Random(42);float[] out=new float[count*3];for(int i=0;i<count;i++){out[i*3]=(random.nextFloat()-.5f)*14f;out[i*3+1]=(random.nextFloat()-.5f)*9f;out[i*3+2]=-3f-random.nextFloat()*10f;}return out;}
     private float[] makeGrid(){
         float[] out=new float[41*12];int k=0;
         for(int i=-20;i<=20;i++){
@@ -82,6 +85,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         Matrix.rotateM(view,0,orbitX,1,0,0);Matrix.rotateM(view,0,orbitY,0,1,0);
         Matrix.multiplyMM(vp,0,projection,0,view,0);
         Matrix.setIdentityM(model,0);
+        drawRaw(stars,starCount,GLES20.GL_POINTS,0xff7d9ab9);
         drawRaw(grid,gridCount,GLES20.GL_LINES,0xff243c55);
         ArrayList<String> snapshot=parts;
         float y=-1.05f;
