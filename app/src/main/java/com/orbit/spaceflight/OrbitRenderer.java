@@ -7,10 +7,15 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.List;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 public class OrbitRenderer implements GLSurfaceView.Renderer {
+    private final ArrayList<String> buildParts;
+    public OrbitRenderer(){this(new ArrayList<String>());}
+    public OrbitRenderer(List<String> parts){buildParts=new ArrayList<>(parts);}
     private final float[] projection=new float[16], view=new float[16], vp=new float[16], model=new float[16], mvp=new float[16];
     private int program, posHandle, colorHandle, matrixHandle;
     private FloatBuffer sphere, ship, stars;
@@ -29,7 +34,7 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
         shipProgram=GLES20.glCreateProgram();GLES20.glAttachShader(shipProgram,v);GLES20.glAttachShader(shipProgram,f);GLES20.glLinkProgram(shipProgram);
         shipPosHandle=GLES20.glGetAttribLocation(shipProgram,"aPosition");shipUvHandle=GLES20.glGetAttribLocation(shipProgram,"aUV");
         shipMatrixHandle=GLES20.glGetUniformLocation(shipProgram,"uMVP");shipTextureHandle=GLES20.glGetUniformLocation(shipProgram,"uTexture");
-        float[] data=SpacecraftMesh.build();detailedShipCount=data.length/5;
+        float[] data=SpacecraftMesh.build(buildParts);detailedShipCount=data.length/5;
         detailedShip=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();detailedShip.put(data).position(0);
         android.graphics.Bitmap bitmap=SpacecraftMesh.createTexture();int[] tex=new int[1];GLES20.glGenTextures(1,tex,0);shipTexture=tex[0];
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,shipTexture);
