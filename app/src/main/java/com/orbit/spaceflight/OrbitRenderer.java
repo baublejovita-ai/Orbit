@@ -21,8 +21,8 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     private FloatBuffer sphere, ship, stars;
     private int sphereCount, starCount;
     private volatile float yaw=0,pitch=0,speed=0,altitude=0,fuel=100;
-    private float verticalVelocity=0, horizontalVelocity=0;
-    private static final float PLANET_RADIUS=6371000f, SURFACE_GRAVITY=9.81f, THRUST_ACCELERATION=19.5f;
+    private double worldX=0, worldY=6371000.0, velocityX=0, velocityY=0;
+    private static final double PLANET_RADIUS=6371000.0, GRAVITATIONAL_PARAMETER=3.986004418e14, THRUST_ACCELERATION=19.5;
     private volatile boolean thrust=false;
     private float travel=0;
 
@@ -99,19 +99,40 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,65,(float)w/Math.max(1,h),0.1f,100f);}
     @Override public void onDrawFrame(GL10 gl){
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
-        // Fixed-step vertical launch physics with inverse-square gravity and atmospheric drag.
-        final float dt=1f/60f;
-        float radius=PLANET_RADIUS+altitude;
-        float gravity=SURFACE_GRAVITY*(PLANET_RADIUS*PLANET_RADIUS)/(radius*radius);
-        float density=altitude<120000f?(float)Math.exp(-Math.max(0,altitude)/8500f):0f;
-        float dragAcceleration=-0.5f*density*1.225f*0.35f*speed*speed/Math.max(1f,12000f);
-        float acceleration=(thrust&&fuel>0?THRUST_ACCELERATION:0f)-gravity+dragAcceleration;
-        if(thrust&&fuel>0){fuel=Math.max(0,fuel-0.42f*dt);if(fuel<=0)thrust=false;}
-        verticalVelocity+=acceleration*dt;
-        if(verticalVelocity<0&&altitude<=0){verticalVelocity=0;altitude=0;}
-        else altitude=Math.max(0,altitude+verticalVelocity*dt);
-        speed=(float)Math.sqrt(verticalVelocity*verticalVelocity+horizontalVelocity*horizontalVelocity);
-        travel+=speed*dt/180f;
+        // 2D Newtonian flight: gravity points toward the planet centre, thrust follows vehicle attitude.
+        final double dt=1.0/60.0;
+        double radius=Math.sqrt(worldX*worldX+worldY*worldY);
+        radius=Math.max(PLANET_RADIUS,radius);
+        double gravityScale=-GRAVITATIONAL_PARAMETER/(radius*radius*radius);
+        double ax=gravityScale*worldX;
+        double ay=gravityScale*worldY;
+        if(thrust&&fuel>0){
+            double thrustX=Math.sin(pitch)*Math.cos(yaw);
+            double thrustY=Math.cos(pitch);
+            ax+=THRUST_ACCELERATION*thrustX;
+            ay+=THRUST_ACCELERATION*thrustY;
+            fuel=Math.max(0,fuel-0.42f*(float)dt);
+            if(fuel<=0)thrust=false;
+        }
+        double currentSpeed=Math.sqrt(velocityX*velocityX+velocityY*velocityY);
+        if(currentSpeed>0&&radius-PLANET_RADIUS<120000.0){
+            double density=Math.exp(-Math.max(0,radius-PLANET_RADIUS)/8500.0);
+            double drag=0.5*1.225*0.35*density*currentSpeed*currentSpeed/12000.0;
+            ax-=drag*velocityX/currentSpeed;
+            ay-=drag*velocityY/currentSpeed;
+        }
+        velocityX+=ax*dt;velocityY+=ay*dt;
+        worldX+=velocityX*dt;worldY+=velocityY*dt;
+        radius=Math.sqrt(worldX*worldX+worldY*worldY);
+        if(radius<PLANET_RADIUS){
+            double nx=worldX/Math.max(1.0,radius),ny=worldY/Math.max(1.0,radius);
+            worldX=nx*PLANET_RADIUS;worldY=ny*PLANET_RADIUS;
+            double radialVelocity=velocityX*nx+velocityY*ny;
+            if(radialVelocity<0){velocityX-=radialVelocity*nx;velocityY-=radialVelocity*ny;}
+        }
+        altitude=(float)Math.max(0.0,Math.sqrt(worldX*worldX+worldY*worldY)-PLANET_RADIUS);
+        speed=(float)Math.sqrt(velocityX*velocityX+velocityY*velocityY);
+        travel+=speed*(float)dt/180f;
         Matrix.setLookAtM(view,0,0,0,4,0,0,0,0,1,0);Matrix.multiplyMM(vp,0,projection,0,view,0);
         draw(stars,starCount,GLES20.GL_POINTS,0,0,0,1,0.65f,0.9f,1);
         draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f+(float)Math.sin(travel)*.2f,-1.1f,-12,2.1f,0.13f,0.42f,0.85f);
