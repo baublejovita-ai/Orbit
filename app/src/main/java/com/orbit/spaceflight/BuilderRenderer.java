@@ -90,8 +90,8 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
             float h=height(part),r=radius(part),cy=y+h*.5f;
             if(part.equals("CAPSULE")){
                 draw(sphere,sphereCount,cy,r,h*.56f,0xffdce5ec);
-                drawAt(sphere,sphereCount,0,cy+h*.18f,.315f,.11f,.075f,0xff17344c);
-                drawAt(sphere,sphereCount,0,cy+h*.18f,.382f,.045f,.035f,0xff77b9d8);
+                drawAt(sphere,sphereCount,0,cy+h*.18f,.315f,.11f,.075f,.045f,0xff17344c);
+                drawAt(sphere,sphereCount,0,cy+h*.18f,.382f,.045f,.035f,.025f,0xff77b9d8);
                 draw(cylinder,cylinderCount,cy-h*.34f,r*1.03f,.035f,0xff9aaab7);
             }else if(part.equals("NOSE")){
                 draw(cone,coneCount,cy,r,h*.5f,0xffdbe3e9);
@@ -101,10 +101,10 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
                 draw(cone,coneCount,cy-h*.30f,r*.66f,h*.34f,0xffc47a3e);
                 draw(cylinder,cylinderCount,cy-h*.42f,r*.70f,.045f,0xff273746);
             }else if(part.equals("BOOSTER")){
-                drawAt(cylinder,cylinderCount,-.50f,cy,0,r*.47f,h*.5f,0xff8a9baa);
-                drawAt(cylinder,cylinderCount,.50f,cy,0,r*.47f,h*.5f,0xff8a9baa);
-                drawAt(cone,coneCount,-.50f,cy+h*.47f,0,r*.47f,h*.20f,0xffb7c4ce);
-                drawAt(cone,coneCount,.50f,cy+h*.47f,0,r*.47f,h*.20f,0xffb7c4ce);
+                drawAt(cylinder,cylinderCount,-.50f,cy,0,r*.47f,h*.5f,r*.47f,0xff8a9baa);
+                drawAt(cylinder,cylinderCount,.50f,cy,0,r*.47f,h*.5f,r*.47f,0xff8a9baa);
+                drawAt(cone,coneCount,-.50f,cy+h*.47f,0,r*.47f,h*.20f,r*.47f,0xffb7c4ce);
+                drawAt(cone,coneCount,.50f,cy+h*.47f,0,r*.47f,h*.20f,r*.47f,0xffb7c4ce);
             }else{
                 int body=part.equals("DECOUPLER")?0xff66798a:0xffc6d0d8;
                 draw(cylinder,cylinderCount,cy,r,h*.5f,body);
