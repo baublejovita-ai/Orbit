@@ -12,10 +12,25 @@ jobs:
       image: barichello/godot-ci:4.4.1
     steps:
       - uses: actions/checkout@v4
+
+      - name: Configure Godot Android export environment
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
+          cp -a /root/.config/godot "$HOME/.config/"
+          cp -a /root/.local/share/godot/export_templates/4.4.1.stable "$HOME/.local/share/godot/export_templates/"
+          echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> "$HOME/.config/godot/editor_settings-4.4.tres"
+          echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"' >> "$HOME/.config/godot/editor_settings-4.4.tres"
+          test -f "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+
+      - name: Validate and import project
+        run: godot --headless --editor --path . --quit
+
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/Orbit-debug.apk
+          godot --headless --path . --export-debug "Android" build/Orbit-debug.apk
+          test -s build/Orbit-debug.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: Orbit-Android-debug
