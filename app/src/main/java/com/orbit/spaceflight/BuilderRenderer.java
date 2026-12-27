@@ -19,9 +19,11 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     private FloatBuffer cylinder, cone, sphere, grid, fin, stars;
     private int cylinderCount, coneCount, sphereCount, gridCount, starCount;
     private volatile ArrayList<String> parts=new ArrayList<>();
-    private volatile float orbitX=-12f, orbitY=22f, zoom=7.4f;\n    private volatile boolean showcase=false;
+    private volatile float orbitX=-12f, orbitY=22f, zoom=7.4f;
+    private volatile boolean showcase=false;
 
-    public void setParts(List<String> value){parts=new ArrayList<>(value);}\n    public void setShowcase(boolean value){showcase=value;orbitX=-8f;zoom=value?8.8f:7.4f;}
+    public void setParts(List<String> value){parts=new ArrayList<>(value);}
+    public void setShowcase(boolean value){showcase=value;orbitX=-8f;zoom=value?8.8f:7.4f;}
     public void orbit(float dx,float dy){orbitY+=dx*.55f;orbitX=Math.max(-55f,Math.min(55f,orbitX+dy*.45f));}
     public void zoom(float d){zoom=Math.max(4.5f,Math.min(12f,zoom+d));}
 
