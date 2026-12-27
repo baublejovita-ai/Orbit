@@ -219,6 +219,9 @@ public class MainActivity extends Activity {
             uiHandler.postDelayed(this,150);
         }};
         uiHandler.post(telemetryTask);
+        TextView stage=text("STAGE",11,Color.WHITE,true);stage.setBackground(bg(0xaa9b5b20,0xffe6a45c,14));
+        FrameLayout.LayoutParams stp=new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.RIGHT|Gravity.BOTTOM);stp.setMargins(0,0,dp(148),dp(40));root.addView(stage,stp);
+        stage.setOnClickListener(v->{if(game.stage())Toast.makeText(this,"Stage separated",Toast.LENGTH_SHORT).show();else Toast.makeText(this,"No stage left to separate",Toast.LENGTH_SHORT).show();});
         TextView thrust=text("▲\nTHRUST",12,Color.WHITE,true);thrust.setBackground(bg(0xaa246dd0,0xff69a9f6,14));
         FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(dp(112),dp(84),Gravity.RIGHT|Gravity.BOTTOM);tp.setMargins(0,0,dp(22),dp(22));root.addView(thrust,tp);
         thrust.setOnTouchListener((v,e)->{game.setThrust(e.getAction()!=MotionEvent.ACTION_UP&&e.getAction()!=MotionEvent.ACTION_CANCEL);return true;});
