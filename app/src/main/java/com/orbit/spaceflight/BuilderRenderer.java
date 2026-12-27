@@ -121,9 +121,15 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
                 draw(cone,coneCount,cy,r,h*.5f,0xffdbe3e9);
                 draw(cylinder,cylinderCount,cy-h*.43f,r*1.02f,.035f,0xffd28a43);
             }else if(part.equals("ENGINE")){
-                draw(cylinder,cylinderCount,cy+h*.12f,r*.76f,h*.27f,0xff586879);
-                draw(cone,coneCount,cy-h*.30f,r*.66f,h*.34f,0xffc47a3e);
-                draw(cylinder,cylinderCount,cy-h*.42f,r*.70f,.045f,0xff273746);
+                // Layered turbopump housing, thermal skirt and a flared bell nozzle.
+                draw(cylinder,cylinderCount,cy+h*.25f,r*.76f,h*.22f,0xff687987);
+                draw(cylinder,cylinderCount,cy+h*.04f,r*.84f,.055f,0xffb5c0c8);
+                draw(cylinder,cylinderCount,cy-h*.08f,r*.78f,h*.16f,0xff465967);
+                Matrix.setIdentityM(model,0);Matrix.translateM(model,0,0,cy-h*.31f,0);
+                Matrix.rotateM(model,0,180,1,0,0);Matrix.scaleM(model,0,r*.78f,h*.27f,r*.78f);
+                drawRaw(cone,coneCount,GLES20.GL_TRIANGLES,0xffbd7540);
+                draw(cylinder,cylinderCount,cy-h*.46f,r*.72f,.045f,0xff263746);
+                draw(cylinder,cylinderCount,cy-h*.40f,r*.79f,.035f,0xffd49a5b);
             }else if(part.equals("BOOSTER")){
                 drawAt(cylinder,cylinderCount,-.50f,cy,0,r*.47f,h*.5f,r*.47f,0xff8a9baa);
                 drawAt(cylinder,cylinderCount,.50f,cy,0,r*.47f,h*.5f,r*.47f,0xff8a9baa);
@@ -133,9 +139,19 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
                 int body=part.equals("DECOUPLER")?0xff66798a:0xffc6d0d8;
                 draw(cylinder,cylinderCount,cy,r,h*.5f,body);
                 if(part.equals("FUEL TANK")){
+                    // Rounded tank shoulders and two raised orange interstage bands.
+                    draw(sphere,sphereCount,cy-h*.47f,r*.98f,.10f,r*.98f,0xffaebbc5);
+                    draw(sphere,sphereCount,cy+h*.47f,r*.98f,.10f,r*.98f,0xffd7dfe5);
                     draw(cylinder,cylinderCount,cy-h*.37f,r*1.035f,.035f,0xffe18e43);
                     draw(cylinder,cylinderCount,cy+h*.37f,r*1.035f,.035f,0xffe18e43);
                     draw(cylinder,cylinderCount,cy,r*1.008f,.012f,0xff8e9ba8);
+                    for(int panel=0;panel<4;panel++){
+                        Matrix.setIdentityM(model,0);Matrix.translateM(model,0,0,cy,0);
+                        Matrix.rotateM(model,0,panel*90,0,1,0);
+                        Matrix.translateM(model,0,r*.995f,0,0);
+                        Matrix.scaleM(model,0,.012f,h*.34f,.012f);
+                        drawRaw(cylinder,cylinderCount,GLES20.GL_TRIANGLES,0xff8293a1);
+                    }
                 }
                 if(part.equals("DECOUPLER"))draw(cylinder,cylinderCount,cy,r*1.12f,.045f,0xffd18a42);
                 if(part.equals("FINS")){
