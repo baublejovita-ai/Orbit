@@ -26,7 +26,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
 
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         GLES20.glClearColor(.018f,.031f,.058f,1f);
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST);GLES20.glEnable(GLES20.GL_CULL_FACE);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);GLES20.glDisable(GLES20.GL_CULL_FACE);
         String vs="attribute vec3 aPosition; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vN; varying vec3 vP; void main(){vN=mat3(uModel)*aPosition;vP=aPosition;gl_Position=uMVP*vec4(aPosition,1.0);}";
         String fs="precision mediump float; uniform vec4 uColor; varying vec3 vN; void main(){vec3 n=normalize(vN);float l=.38+.62*max(dot(n,normalize(vec3(-.4,.8,.55))),0.0);gl_FragColor=vec4(uColor.rgb*l,uColor.a);}";
         int v=shader(GLES20.GL_VERTEX_SHADER,vs),f=shader(GLES20.GL_FRAGMENT_SHADER,fs);
@@ -50,7 +50,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         Matrix.setLookAtM(view,0,0,2.1f,zoom,0,0,0,0,1,0);
         Matrix.rotateM(view,0,orbitX,1,0,0);Matrix.rotateM(view,0,orbitY,0,1,0);
         Matrix.multiplyMM(vp,0,projection,0,view,0);
-        GLES20.glDisable(GLES20.GL_CULL_FACE);drawRaw(grid,gridCount,GLES20.GL_LINES,0xff243c55);GLES20.glEnable(GLES20.GL_CULL_FACE);
+        GLES20.glDisable(GLES20.GL_CULL_FACE);Matrix.setIdentityM(model,0);drawRaw(grid,gridCount,GLES20.GL_LINES,0xff243c55);
         ArrayList<String> snapshot=parts;float y=-.9f;
         for(int i=snapshot.size()-1;i>=0;i--){String part=snapshot.get(i);if("STAGE".equals(part))continue;float height=height(part),radius=radius(part);float cy=y+height*.5f;
             if("CAPSULE".equals(part)){draw(sphere,sphereCount,cy,radius,height*.56f,0xffcbd9e6);draw(sphere,sphereCount,cy+height*.24f,radius*.65f,height*.28f,0xff6fa7c9);}
