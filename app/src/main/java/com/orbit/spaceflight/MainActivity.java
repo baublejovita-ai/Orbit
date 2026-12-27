@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
     }
 
     private void showFlight(){
+        if(builder!=null)builder.onPause();
         flight=true;root=new FrameLayout(this);game=new OrbitView(this,parts);root.addView(game);
         TextView hud=text("ORBIT  /  FLIGHT TEST\nDRAG TO STEER  •  HOLD THRUST",11,Color.WHITE,true);hud.setPadding(dp(18),dp(16),dp(18),dp(16));
         root.addView(hud,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
