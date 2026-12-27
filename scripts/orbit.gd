@@ -275,7 +275,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		last_drag = event.position if event.pressed else Vector2.ZERO
 	elif event is InputEventScreenDrag:
-		var d := event.position-last_drag
+		var d: Vector2 = event.position-last_drag
 		last_drag = event.position
 		yaw -= d.x*0.006
 		pitch = clampf(pitch-d.y*0.004,-1,0.35)
