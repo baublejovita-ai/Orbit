@@ -97,7 +97,14 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         Matrix.multiplyMM(vp,0,projection,0,view,0);
         Matrix.setIdentityM(model,0);
         drawRaw(stars,starCount,GLES20.GL_POINTS,0xff7d9ab9);
-        drawRaw(grid,gridCount,GLES20.GL_LINES,0xff243c55);
+        if(showcase){
+            // A distant blue world gives the title screen a proper space-scene backdrop.
+            drawAt(sphere,sphereCount,2.25f,-.95f,-4.8f,1.72f,1.72f,1.72f,0xff183c66);
+            drawAt(sphere,sphereCount,2.18f,-.88f,-4.88f,1.63f,1.63f,1.63f,0xff3976a8);
+            drawAt(sphere,sphereCount,2.05f,-.76f,-4.96f,1.54f,1.54f,1.54f,0xff244d78);
+        }else{
+            drawRaw(grid,gridCount,GLES20.GL_LINES,0xff243c55);
+        }
         ArrayList<String> snapshot=parts;
         float y=-1.05f;
         for(int i=snapshot.size()-1;i>=0;i--){
