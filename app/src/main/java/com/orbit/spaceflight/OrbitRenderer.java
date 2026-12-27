@@ -84,7 +84,8 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,65,(float)w/Math.max(1,h),0.1f,100f);}
     @Override public void onDrawFrame(GL10 gl){
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
-        if(thrust&&fuel>0){speed=Math.min(1.8f,speed+0.006f);fuel=Math.max(0,fuel-0.035f);if(fuel<=0)thrust=false;}else speed=Math.max(0.15f,speed-0.0015f);\n        altitude=Math.max(0,altitude+(speed-.15f)*1.8f);travel+=speed*0.012f;
+        if(thrust&&fuel>0){speed=Math.min(1.8f,speed+0.006f);fuel=Math.max(0,fuel-0.035f);if(fuel<=0)thrust=false;}else speed=Math.max(0.15f,speed-0.0015f);
+        altitude=Math.max(0,altitude+(speed-.15f)*1.8f);travel+=speed*0.012f;
         Matrix.setLookAtM(view,0,0,0,4,0,0,0,0,1,0);Matrix.multiplyMM(vp,0,projection,0,view,0);
         draw(stars,starCount,GLES20.GL_POINTS,0,0,0,1,0.65f,0.9f,1);
         draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f+(float)Math.sin(travel)*.2f,-1.1f,-12,2.1f,0.13f,0.42f,0.85f);
