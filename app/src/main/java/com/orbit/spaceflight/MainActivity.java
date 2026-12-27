@@ -2,7 +2,10 @@ package com.orbit.spaceflight;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.graphics.*;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -13,153 +16,121 @@ public class MainActivity extends Activity {
     private BuilderView builder;
     private final ArrayList<String> parts = new ArrayList<>();
     private boolean flight = false;
+    private SharedPreferences prefs;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512 | 4096);
+        prefs=getSharedPreferences("orbit_vehicle",MODE_PRIVATE);
+        String saved=prefs.getString("parts","");
+        if(!saved.isEmpty()) parts.addAll(Arrays.asList(saved.split("\\|")));
         showBuilder();
     }
-
-    private TextView label(String text, int size) {
-        TextView t = new TextView(this);
-        t.setText(text); t.setTextColor(Color.WHITE); t.setTextSize(size);
-        t.setGravity(Gravity.CENTER); t.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        return t;
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private GradientDrawable bg(int color,int stroke,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));
+        if(stroke!=0)d.setStroke(dp(1),stroke);return d;
     }
+    private TextView text(String value,int size,int color,boolean bold){
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return t;
+    }
+    private LinearLayout.Layout(int width,int height){return null;}
+    private void saveParts(){prefs.edit().putString("parts",android.text.TextUtils.join("|",parts)).apply();}
+    private void sync(){if(builder!=null)builder.setParts(parts);saveParts();}
+    private void showBuilder(){
+        flight=false;
+        root=new FrameLayout(this);root.setBackgroundColor(0xff080e19);
+        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
+        root.addView(page,new FrameLayout.LayoutParams(-1,-1));
 
-    private void showBuilder() {
-        flight = false;
-        root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(7,12,25));
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        root.addView(page, new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(18),0,dp(18),0);
+        header.setBackgroundColor(0xff0c1727);
+        TextView brand=text("ORBIT",20,0xfff1f6fc,true);
+        header.addView(brand,new LinearLayout.LayoutParams(-2,dp(58)));
+        TextView sub=text("  /  VEHICLE WORKSHOP",11,0xff829bb7,true);
+        header.addView(sub,new LinearLayout.LayoutParams(0,dp(58),1));
+        TextView save=text("SAVE",11,0xffdcecff,true);save.setPadding(dp(15),0,dp(15),0);save.setBackground(bg(0xff182b42,0xff29435f,12));
+        header.addView(save,new LinearLayout.LayoutParams(-2,dp(38)));
+        save.setOnClickListener(v->{saveParts();Toast.makeText(this,"Vehicle saved",Toast.LENGTH_SHORT).show();});
+        page.addView(header);
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(18,10,18,10);
-        top.setBackgroundColor(Color.rgb(13,22,42));
-        TextView title = label("ORBIT  /  VEHICLE WORKSHOP",16);
-        top.addView(title,new LinearLayout.LayoutParams(0,54,1));
-        TextView save = label("SAVE",12);
-        save.setPadding(16,0,16,0);
-        top.addView(save);
-        page.addView(top);
+        LinearLayout previewHead=new LinearLayout(this);previewHead.setGravity(Gravity.CENTER_VERTICAL);previewHead.setPadding(dp(18),0,dp(18),0);
+        TextView label=text("ASSEMBLY VIEW",10,0xff91a9c5,true);previewHead.addView(label,new LinearLayout.LayoutParams(0,dp(34),1));
+        TextView hint=text("DRAG TO ORBIT  •  PINCH TO ZOOM",9,0xff607e9e,false);previewHead.addView(hint);
+        page.addView(previewHead);
 
-        TextView hint = label("BUILD BOARD     •     TAP A PART TO ADD IT",11);
-        hint.setTextColor(0xff9db6d9);
-        page.addView(hint,new LinearLayout.LayoutParams(-1,34));
+        FrameLayout stage=new FrameLayout(this);stage.setBackground(bg(0xff0b1727,0xff20364e,16));
+        LinearLayout.LayoutParams stageLp=new LinearLayout.LayoutParams(-1,0,1);stageLp.setMargins(dp(12),0,dp(12),dp(10));page.addView(stage,stageLp);
+        builder=new BuilderView();builder.setParts(parts);stage.addView(builder,new FrameLayout.LayoutParams(-1,-1));
+        TextView tag=text("3D LIVE PREVIEW",9,0xffb5cbe2,true);tag.setPadding(dp(11),dp(6),dp(11),dp(6));tag.setBackground(bg(0xcc142943,0xff35516d,9));
+        FrameLayout.LayoutParams tagLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);tagLp.setMargins(dp(12),dp(12),0,0);stage.addView(tag,tagLp);
+        TextView count=text(parts.size()+" PARTS",10,0xffc7d9ec,true);count.setPadding(dp(10),dp(6),dp(10),dp(6));count.setBackground(bg(0xcc142943,0,9));
+        FrameLayout.LayoutParams countLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);countLp.setMargins(0,dp(12),dp(12),0);stage.addView(count,countLp);
 
-        builder = new BuilderView();
-        page.addView(builder,new LinearLayout.LayoutParams(-1,0,1));
-
-        HorizontalScrollView scroller = new HorizontalScrollView(this);
-        scroller.setHorizontalScrollBarEnabled(false);
-        LinearLayout partsBar = new LinearLayout(this);
-        partsBar.setPadding(10,12,10,12);
-        partsBar.setBackgroundColor(0xff101c32);
-        String[] items = {"CAPSULE","FUEL TANK","ENGINE","BOOSTER","NOSE","FINS","DECOUPLER"};
-        for(String item:items) {
-            TextView p = label("+  "+item,11);
-            p.setPadding(16,0,16,0);
-            p.setBackgroundColor(0xff243957);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,54);
-            lp.setMargins(4,0,4,0);
-            partsBar.addView(p,lp);
-            p.setOnClickListener(v->{parts.add(item);builder.invalidate();});
+        LinearLayout trayTitle=new LinearLayout(this);trayTitle.setGravity(Gravity.CENTER_VERTICAL);trayTitle.setPadding(dp(18),0,dp(18),0);
+        TextView partsTitle=text("PARTS CATALOG",10,0xffa8bfd8,true);trayTitle.addView(partsTitle,new LinearLayout.LayoutParams(0,dp(28),1));
+        TextView instruction=text("TAP TO ATTACH",9,0xff607e9e,true);trayTitle.addView(instruction);
+        page.addView(trayTitle);
+        HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tray=new LinearLayout(this);tray.setPadding(dp(12),dp(3),dp(12),dp(12));tray.setGravity(Gravity.CENTER_VERTICAL);
+        String[][] items={{"COMMAND","CAPSULE"},{"TANK","FUEL TANK"},{"ENGINE","ENGINE"},{"BOOSTER","BOOSTER"},{"NOSE","NOSE"},{"FINS","FINS"},{"SEPARATOR","DECOUPLER"}};
+        for(String[] item:items){
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);
+            tile.setBackground(bg(0xff14253a,0xff29425e,12));
+            LinearLayout.LayoutParams tileLp=new LinearLayout.LayoutParams(dp(96),dp(66));tileLp.setMargins(0,0,dp(8),0);tray.addView(tile,tileLp);
+            TextView glyph=text(item[0].equals("ENGINE")?"◉":item[0].equals("CAPSULE")?"◒":item[0].equals("FINS")?"⌁":item[0].equals("NOSE")?"△":item[0].equals("SEPARATOR")?"⊞":"▤",20,0xff8fc5ed,true);
+            tile.addView(glyph,new LinearLayout.LayoutParams(-1,dp(34)));
+            TextView name=text(item[0],9,0xffdce8f5,true);tile.addView(name);
+            tile.setOnClickListener(v->{parts.add(item[1]);sync();count.setText(parts.size()+" PARTS");});
         }
-        scroller.addView(partsBar);
-        page.addView(scroller,new LinearLayout.LayoutParams(-1,78));
+        scroll.addView(tray);page.addView(scroll,new LinearLayout.LayoutParams(-1,dp(82)));
 
-        LinearLayout bottom = new LinearLayout(this);
-        bottom.setPadding(12,8,12,12);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setBackgroundColor(0xff0d1629);
-        TextView undo = label("UNDO",12);
-        bottom.addView(undo,new LinearLayout.LayoutParams(90,56));
-        undo.setOnClickListener(v->{if(!parts.isEmpty()){parts.remove(parts.size()-1);builder.invalidate();}});
-        TextView stage = label("＋  NEW STAGE",12);
-        bottom.addView(stage,new LinearLayout.LayoutParams(0,56,1));
-        stage.setOnClickListener(v->{parts.add("STAGE");builder.invalidate();});
-        TextView launch = label("LAUNCH  ▶",13);
-        launch.setBackgroundColor(0xff2563eb);
-        bottom.addView(launch,new LinearLayout.LayoutParams(130,56));
-        launch.setOnClickListener(v->showFlight());
-        page.addView(bottom);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setPadding(dp(12),dp(8),dp(12),dp(10));actions.setBackgroundColor(0xff0c1727);
+        TextView undo=text("UNDO",10,0xffd3e2f1,true);undo.setBackground(bg(0xff18283b,0xff30465e,11));
+        actions.addView(undo,new LinearLayout.LayoutParams(dp(72),dp(46)));
+        undo.setOnClickListener(v->{if(!parts.isEmpty()){parts.remove(parts.size()-1);sync();count.setText(parts.size()+" PARTS");}});
+        TextView clear=text("CLEAR",10,0xffb7c8da,true);LinearLayout.LayoutParams clearLp=new LinearLayout.LayoutParams(dp(72),dp(46));clearLp.setMargins(dp(7),0,0,0);actions.addView(clear,clearLp);
+        clear.setBackground(bg(0xff18283b,0xff30465e,11));clear.setOnClickListener(v->{parts.clear();sync();count.setText("0 PARTS");});
+        TextView spacer=text("VEHICLE DESIGN",9,0xff607e9e,true);actions.addView(spacer,new LinearLayout.LayoutParams(0,dp(46),1));
+        TextView launch=text("LAUNCH  ↗",12,Color.WHITE,true);launch.setBackground(bg(0xff2475d8,0xff4a9cff,11));
+        actions.addView(launch,new LinearLayout.LayoutParams(dp(126),dp(46)));launch.setOnClickListener(v->showFlight());
+        page.addView(actions);
         setContentView(root);
     }
 
-    private void showFlight() {
-        flight = true;
-        root = new FrameLayout(this);
-        game = new OrbitView(this);
-        root.addView(game);
-        TextView hud = label("ORBIT   /   FLIGHT TEST\nDRAG TO STEER  •  HOLD THRUST",11);
-        hud.setPadding(20,18,20,18);
-        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);
-        root.addView(hud,hp);
-        TextView thrust = label("▲\nTHRUST",12);
-        thrust.setBackgroundColor(0x883b82f6);
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(112,88,Gravity.RIGHT|Gravity.BOTTOM);
-        tp.setMargins(0,0,24,24); root.addView(thrust,tp);
-        thrust.setOnTouchListener((v,e)->{game.setThrust(e.getAction()!=MotionEvent.ACTION_UP && e.getAction()!=MotionEvent.ACTION_CANCEL);return true;});
-        TextView back = label("BUILD",11);
-        back.setBackgroundColor(0xaa172943);
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(90,48,Gravity.BOTTOM|Gravity.LEFT);
-        bp.setMargins(22,0,0,24);root.addView(back,bp);
+    private void showFlight(){
+        flight=true;root=new FrameLayout(this);game=new OrbitView(this);root.addView(game);
+        TextView hud=text("ORBIT  /  FLIGHT TEST\nDRAG TO STEER  •  HOLD THRUST",11,Color.WHITE,true);hud.setPadding(dp(18),dp(16),dp(18),dp(16));
+        root.addView(hud,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
+        TextView thrust=text("▲\nTHRUST",12,Color.WHITE,true);thrust.setBackground(bg(0xaa246dd0,0xff69a9f6,14));
+        FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(dp(112),dp(84),Gravity.RIGHT|Gravity.BOTTOM);tp.setMargins(0,0,dp(22),dp(22));root.addView(thrust,tp);
+        thrust.setOnTouchListener((v,e)->{game.setThrust(e.getAction()!=MotionEvent.ACTION_UP&&e.getAction()!=MotionEvent.ACTION_CANCEL);return true;});
+        TextView back=text("←  WORKSHOP",10,Color.WHITE,true);back.setPadding(dp(12),0,dp(12),0);back.setBackground(bg(0xaa172943,0xff3d5874,12));
+        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(46),Gravity.BOTTOM|Gravity.LEFT);bp.setMargins(dp(20),0,0,dp(22));root.addView(back,bp);
         back.setOnClickListener(v->{if(game!=null)game.onPause();showBuilder();});
         root.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_MOVE)game.steer(e.getX()/root.getWidth()-.5f,e.getY()/root.getHeight()-.5f);return true;});
         setContentView(root);
     }
 
-    private class BuilderView extends View {
-        private final Paint p = new Paint(3);
-        BuilderView(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
-        @Override protected void onDraw(Canvas c) {
-            super.onDraw(c);
-            int w=getWidth(),h=getHeight();
-            c.drawColor(0xff080f1e);
-            p.setColor(0xff14243b);p.setStrokeWidth(1);
-            for(int x=0;x<w;x+=32)c.drawLine(x,0,x,h,p);
-            for(int y=0;y<h;y+=32)c.drawLine(0,y,w,y,p);
-            p.setColor(0xff58708e);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);
-            c.drawRect(18,18,w-18,h-18,p);p.setStyle(Paint.Style.FILL);
-            p.setColor(0xff8ba4c4);p.setTextSize(12);p.setTypeface(Typeface.MONOSPACE);
-            c.drawText("VEHICLE BLUEPRINT  /  STAGE 01",32,44,p);
-            float cx=w*.5f, base=h-42, unit=Math.min(46,(h-100)/Math.max(4,parts.size()+1));
-            p.setColor(0xffaebed0);p.setStrokeWidth(2);
-            c.drawLine(cx,58,cx,base,p);
-            int index=0;
-            for(String part:parts) {
-                if(part.equals("STAGE")) {
-                    p.setColor(0xffffb454);c.drawLine(cx-48,base-index*unit,cx+48,base-index*unit,p);
-                    p.setTextSize(10);c.drawText("STAGE SEPARATION",cx+58,base-index*unit+4,p);
-                    continue;
-                }
-                float y=base-index*unit;
-                float width=part.equals("BOOSTER")?48:part.equals("CAPSULE")?34:part.equals("FINS")?58:part.equals("ENGINE")?28:40;
-                float height=part.equals("CAPSULE")?unit*.85f:unit;
-                p.setColor(part.equals("ENGINE")?0xffe58b48:part.equals("CAPSULE")?0xffd5e5f4:part.equals("BOOSTER")?0xff8197b3:0xffaebdcb);
-                RectF r=new RectF(cx-width/2,y-height,cx+width/2,y);
-                c.drawRoundRect(r,7,7,p);
-                p.setColor(0xff536b85);p.setStyle(Paint.Style.STROKE);c.drawRoundRect(r,7,7,p);p.setStyle(Paint.Style.FILL);
-                p.setColor(0xffdbeafe);p.setTextSize(9);c.drawText(part,cx+width/2+12,y-height/2+3,p);
-                if(part.equals("ENGINE")) {
-                    p.setColor(0xffffa34d);Path flame=new Path();flame.moveTo(cx-8,y);flame.lineTo(cx,y+18);flame.lineTo(cx+8,y);c.drawPath(flame,p);
-                }
-                index++;
+    private class BuilderView extends android.opengl.GLSurfaceView {
+        private final BuilderRenderer renderer;
+        private float lastX,lastY,lastSpan;
+        BuilderView(){super(MainActivity.this);setEGLContextClientVersion(2);renderer=new BuilderRenderer();setRenderer(renderer);setRenderMode(RENDERMODE_CONTINUOUSLY);}
+        void setParts(List<String> value){renderer.setParts(value);}
+        @Override public boolean onTouchEvent(android.view.MotionEvent e){
+            if(e.getPointerCount()==1){
+                if(e.getAction()==MotionEvent.ACTION_DOWN){lastX=e.getX();lastY=e.getY();return true;}
+                if(e.getAction()==MotionEvent.ACTION_MOVE){renderer.orbit(e.getX()-lastX,e.getY()-lastY);lastX=e.getX();lastY=e.getY();return true;}
+            } else if(e.getPointerCount()>=2){
+                float dx=e.getX(0)-e.getX(1),dy=e.getY(0)-e.getY(1),span=(float)Math.sqrt(dx*dx+dy*dy);
+                if(e.getAction()==MotionEvent.ACTION_MOVE){if(lastSpan>0)renderer.zoom((lastSpan-span)*.012f);lastSpan=span;return true;}
+                if(e.getAction()==MotionEvent.ACTION_POINTER_DOWN){lastSpan=span;return true;}
             }
-            if(parts.isEmpty()) {
-                p.setColor(0xff91a8c7);p.setTextSize(14);p.setTextAlign(Paint.Align.CENTER);
-                c.drawText("YOUR ROCKET",cx,h*.48f,p);
-                p.setTextSize(11);c.drawText("Choose parts below to start building",cx,h*.48f+24,p);
-                p.setTextAlign(Paint.Align.LEFT);
-            }
-            p.setColor(0xff6f89aa);p.setTextSize(10);
-            c.drawText("PARTS: "+parts.size()+"     •     TAP PARTS BELOW TO STACK",32,h-24,p);
+            if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)lastSpan=0;
+            return true;
         }
     }
-
-    @Override protected void onResume(){super.onResume();if(game!=null&&flight)game.onResume();}
-    @Override protected void onPause(){if(game!=null)game.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();if(game!=null&&flight)game.onResume();if(builder!=null&&!flight)builder.onResume();}
+    @Override protected void onPause(){if(game!=null)game.onPause();if(builder!=null)builder.onPause();super.onPause();}
 }
