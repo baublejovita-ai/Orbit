@@ -189,6 +189,20 @@ public class MainActivity extends Activity {
     private void showFlight(){
         if(builder!=null)builder.onPause();
         flight=true;root=new FrameLayout(this);game=new OrbitView(this,parts);root.addView(game);
+        // GLSurfaceView receives its own gestures; a listener on the parent is
+        // not reached reliably because the surface consumes touch events.
+        game.setOnTouchListener(new View.OnTouchListener(){
+            private float lastX,lastY;
+            @Override public boolean onTouch(View view,MotionEvent event){
+                if(event.getAction()==MotionEvent.ACTION_DOWN){lastX=event.getX();lastY=event.getY();return true;}
+                if(event.getAction()==MotionEvent.ACTION_MOVE){
+                    float dx=(event.getX()-lastX)/Math.max(1,view.getWidth());
+                    float dy=(event.getY()-lastY)/Math.max(1,view.getHeight());
+                    game.steer(dx,dy);lastX=event.getX();lastY=event.getY();return true;
+                }
+                return true;
+            }
+        });
         TextView hud=text("ORBIT  /  FLIGHT TEST\nDRAG TO STEER  •  HOLD THRUST",11,Color.WHITE,true);hud.setPadding(dp(18),dp(16),dp(18),dp(16));
         root.addView(hud,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
         TextView thrust=text("▲\nTHRUST",12,Color.WHITE,true);thrust.setBackground(bg(0xaa246dd0,0xff69a9f6,14));
