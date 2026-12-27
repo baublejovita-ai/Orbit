@@ -4,7 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import java.util.ArrayList;
+import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Arrays;
 
 /** Procedural UV-mapped spacecraft mesh plus a generated aerospace surface texture. */
 public final class SpacecraftMesh {
@@ -15,33 +15,43 @@ public final class SpacecraftMesh {
     private static void tri(float[] a,float[] b,float[] c){add(a);add(b);add(c);}
     private static void quad(float[] a,float[] b,float[] c,float[] d){tri(a,b,c);tri(a,c,d);}
 
-    public static float[] build(){
+    public static float[] build(){return build(Arrays.asList("NOSE","CAPSULE","FUEL TANK","FUEL TANK","ENGINE"));}
+    public static float[] build(List<String> selected){
         V.clear();
-        // Vertical launch vehicle: crew capsule, payload fairing, stacked propellant tanks and engine.
-        rocketTube(-.58f,.48f,.205f,32,.05f,.43f);
-        rocketTube(-.63f,-.48f,.215f,32,.43f,.50f);
-        rocketTube(-.49f,-.44f,.222f,32,.50f,.53f);
-        rocketTube(.38f,.46f,.214f,32,.53f,.56f);
-        rocketCone(.46f,.94f,.205f,32,.56f,.76f);
-        ellipsoid(0,.40f,0,.205f,.19f,.205f,24,14,.12f,.40f);
-        // Dark forward viewport and bright rim.
-        ellipsoid(0,.43f,.178f,.072f,.055f,.025f,18,10,.78f,.94f);
-        rocketTube(-.76f,-.60f,.135f,28,.25f,.40f);
-        rocketCone(-.91f,-.68f,.135f,28,.40f,.48f);
-        // Four swept landing / stabilizing fins around the lower tank.
-        for(int i=0;i<4;i++)rocketFin(i*(float)Math.PI/2);
-        // Twin strap-on boosters.
-        for(int side=-1;side<=1;side+=2){
-            if(side==0)continue;
-            rocketTube(-.62f,.34f,.085f,20,.18f,.42f,side*.30f);
-            rocketCone(.34f,.53f,.085f,20,.42f,.55f,side*.30f);
-            rocketTube(-.67f,-.57f,.092f,20,.55f,.61f,side*.30f);
+        List<String> parts=selected==null||selected.isEmpty()?Arrays.asList("NOSE","CAPSULE","FUEL TANK","FUEL TANK","ENGINE"):selected;
+        float y=-1.05f;
+        for(int i=parts.size()-1;i>=0;i--){
+            String part=parts.get(i);if("STAGE".equals(part))continue;
+            float h=part.equals("CAPSULE")?.52f:part.equals("NOSE")?.45f:part.equals("ENGINE")?.45f:part.equals("DECOUPLER")?.14f:part.equals("FINS")?.18f:part.equals("BOOSTER")?.88f:.75f;
+            float r=part.equals("CAPSULE")?.20f:part.equals("NOSE")?.20f:part.equals("ENGINE")?.15f:part.equals("BOOSTER")?.09f:.205f;
+            if(part.equals("CAPSULE")){
+                ellipsoid(0,y+h*.52f,0,r,h*.48f,r,24,14,.12f,.40f);
+                ellipsoid(0,y+h*.56f,.175f,.07f,.055f,.025f,18,10,.78f,.94f);
+            }else if(part.equals("NOSE")){
+                rocketCone(y,y+h,r,32,.56f,.76f);
+                rocketTube(y,y+.035f,r*1.03f,32,.82f,.86f);
+            }else if(part.equals("ENGINE")){
+                rocketTube(y+.10f,y+h*.75f,r*.78f,28,.25f,.40f);
+                rocketCone(y,y+.31f,r*.68f,28,.40f,.48f);
+                rocketTube(y+.04f,y+.08f,r*.80f,28,.62f,.68f);
+            }else if(part.equals("BOOSTER")){
+                for(int side=-1;side<=1;side+=2){
+                    rocketTube(y,y+h*.86f,r,20,.18f,.42f,side*.30f);
+                    rocketCone(y+h*.86f,y+h,r,20,.42f,.55f,side*.30f);
+                }
+            }else if(part.equals("FINS")){
+                for(int f=0;f<4;f++)rocketFinAt(y,f*(float)Math.PI/2);
+            }else{
+                rocketTube(y,y+h,r,32,.05f,.43f);
+                if(part.equals("FUEL TANK")){
+                    rocketTube(y+.035f,y+.075f,r*1.04f,32,.82f,.86f);
+                    rocketTube(y+h-.075f,y+h-.035f,r*1.04f,32,.87f,.91f);
+                    rocketTube(y+h*.5f,y+h*.5f+.012f,r*1.01f,32,.92f,.96f);
+                }
+                if(part.equals("DECOUPLER"))rocketTube(y+h*.42f,y+h*.58f,r*1.12f,32,.62f,.68f);
+            }
+            y+=h+.025f;
         }
-        // Metallic stage rings and service markings.
-        rocketTube(-.51f,-.47f,.224f,32,.82f,.86f);
-        rocketTube(-.08f,-.055f,.209f,32,.87f,.91f);
-        rocketTube(.37f,.40f,.219f,32,.92f,.96f);
-        rocketTube(-.78f,-.73f,.145f,28,.62f,.68f);
         return toArray();
     }
     private static float[] toArray(){float[] out=new float[V.size()];for(int i=0;i<out.length;i++)out[i]=V.get(i);return out;}
@@ -63,9 +73,9 @@ public final class SpacecraftMesh {
                 p(offsetX,tipY,0,(i+.5f)/sides,v1));
         }
     }
-    private static void rocketFin(float angle){
+    private static void rocketFin(float angle){rocketFinAt(-.48f,angle);}\n    private static void rocketFinAt(float baseY,float angle){
         float ca=(float)Math.cos(angle),sa=(float)Math.sin(angle);
-        float[][] q={{.14f,-.48f,-.08f},{.34f,-.78f,-.18f},{.20f,-.34f,-.10f}};
+        float[][] q={{.14f,baseY,-.08f},{.34f,baseY-.30f,-.18f},{.20f,baseY+.14f,-.10f}};
         float[][] v=new float[3][3];
         for(int i=0;i<3;i++){float x=q[i][0],z=q[i][2];v[i][0]=x*ca-z*sa;v[i][1]=q[i][1];v[i][2]=x*sa+z*ca;}
         tri(p(v[0][0],v[0][1],v[0][2],.04f,.20f),p(v[1][0],v[1][1],v[1][2],.24f,.20f),p(v[2][0],v[2][1],v[2][2],.12f,.45f));
