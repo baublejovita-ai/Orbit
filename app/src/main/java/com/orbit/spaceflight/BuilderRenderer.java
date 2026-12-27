@@ -36,8 +36,8 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
         positionHandle=GLES20.glGetAttribLocation(program,"aPosition");
         colorHandle=GLES20.glGetUniformLocation(program,"uColor");
         matrixHandle=GLES20.glGetUniformLocation(program,"uMVP");
-        cylinder=buffer(makeCylinder(40));cylinderCount=40*6;
-        cone=buffer(makeCone(40));coneCount=40*3;
+        cylinder=buffer(makeCylinder(48));cylinderCount=48*12;
+        cone=buffer(makeCone(48));coneCount=48*6;
         sphere=buffer(makeSphere(28,18));sphereCount=28*18*6;
         grid=buffer(makeGrid());gridCount=41*4;
         stars=buffer(makeStars(260));starCount=260;
@@ -45,20 +45,29 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     }
     private int shader(int type,String source){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,source);GLES20.glCompileShader(s);return s;}
     private FloatBuffer buffer(float[] data){FloatBuffer b=ByteBuffer.allocateDirect(data.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();b.put(data).position(0);return b;}
+    // Closed meshes: side walls plus top and bottom faces prevent the open-shell gaps
+    // that were visible around stacked tanks and engine sections.
     private float[] makeCylinder(int n){
-        float[] out=new float[n*18];int k=0;
-        for(int i=0;i<n;i++){double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
+        float[] out=new float[n*36];int k=0;
+        for(int i=0;i<n;i++){
+            double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
             float x0=(float)Math.cos(a),z0=(float)Math.sin(a),x1=(float)Math.cos(b),z1=(float)Math.sin(b);
-            float[] q={x0,-1,z0,x1,-1,z1,x1,1,z1,x0,-1,z0,x1,1,z1,x0,1,z0};
-            for(float f:q)out[k++]=f;
-        }return out;
+            float[] q={x0,-1,z0,x1,-1,z1,x1,1,z1,x0,-1,z0,x1,1,z1,x0,1,z0,
+                       0,-1,0,x1,-1,z1,x0,-1,z0,
+                       0,1,0,x0,1,z0,x1,1,z1};
+            for(float value:q)out[k++]=value;
+        }
+        return out;
     }
     private float[] makeCone(int n){
-        float[] out=new float[n*9];int k=0;
-        for(int i=0;i<n;i++){double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
-            float[] q={0,1,0,(float)Math.cos(a),-1,(float)Math.sin(a),(float)Math.cos(b),-1,(float)Math.sin(b)};
-            for(float f:q)out[k++]=f;
-        }return out;
+        float[] out=new float[n*18];int k=0;
+        for(int i=0;i<n;i++){
+            double a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;
+            float x0=(float)Math.cos(a),z0=(float)Math.sin(a),x1=(float)Math.cos(b),z1=(float)Math.sin(b);
+            float[] q={0,1,0,x0,-1,z0,x1,-1,z1, 0,-1,0,x1,-1,z1,x0,-1,z0};
+            for(float value:q)out[k++]=value;
+        }
+        return out;
     }
     private float[] makeSphere(int sl,int st){
         float[] out=new float[sl*st*18];int k=0;
