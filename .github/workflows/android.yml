@@ -1,0 +1,23 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" build/Orbit-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-Android-debug
+          path: build/Orbit-debug.apk
+          if-no-files-found: error
