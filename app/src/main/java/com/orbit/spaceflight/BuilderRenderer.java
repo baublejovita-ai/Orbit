@@ -140,8 +140,8 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
                 draw(cylinder,cylinderCount,cy,r,h*.5f,body);
                 if(part.equals("FUEL TANK")){
                     // Rounded tank shoulders and two raised orange interstage bands.
-                    draw(sphere,sphereCount,cy-h*.47f,r*.98f,.10f,r*.98f,0xffaebbc5);
-                    draw(sphere,sphereCount,cy+h*.47f,r*.98f,.10f,r*.98f,0xffd7dfe5);
+                    drawAt(sphere,sphereCount,0,cy-h*.47f,0,r*.98f,.10f,r*.98f,0xffaebbc5);
+                    drawAt(sphere,sphereCount,0,cy+h*.47f,0,r*.98f,.10f,r*.98f,0xffd7dfe5);
                     draw(cylinder,cylinderCount,cy-h*.37f,r*1.035f,.035f,0xffe18e43);
                     draw(cylinder,cylinderCount,cy+h*.37f,r*1.035f,.035f,0xffe18e43);
                     draw(cylinder,cylinderCount,cy,r*1.008f,.012f,0xff8e9ba8);
