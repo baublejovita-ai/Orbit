@@ -201,7 +201,8 @@ public class MainActivity extends Activity {
     private class BuilderView extends android.opengl.GLSurfaceView {
         private final BuilderRenderer renderer;
         private float lastX,lastY,lastSpan;
-        BuilderView(){super(MainActivity.this);setEGLContextClientVersion(2);renderer=new BuilderRenderer();setRenderer(renderer);setRenderMode(RENDERMODE_CONTINUOUSLY);}\n        void setShowcase(boolean value){renderer.setShowcase(value);}
+        BuilderView(){super(MainActivity.this);setEGLContextClientVersion(2);renderer=new BuilderRenderer();setRenderer(renderer);setRenderMode(RENDERMODE_CONTINUOUSLY)}
+        void setShowcase(boolean value){renderer.setShowcase(value);}
         void setParts(List<String> value){renderer.setParts(value);}
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             if(e.getPointerCount()==1){
