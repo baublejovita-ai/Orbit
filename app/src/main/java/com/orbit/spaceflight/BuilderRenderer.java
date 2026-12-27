@@ -91,6 +91,7 @@ public final class BuilderRenderer implements GLSurfaceView.Renderer {
     }
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,38,(float)w/Math.max(1,h),.1f,60f);}
     @Override public void onDrawFrame(GL10 gl){
+        if(showcase)orbitY+=0.10f;
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
         Matrix.setLookAtM(view,0,0,2.1f,zoom,0,0,0,0,1,0);
         Matrix.rotateM(view,0,orbitX,1,0,0);Matrix.rotateM(view,0,orbitY,0,1,0);
