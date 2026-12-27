@@ -2,6 +2,7 @@ package com.orbit.spaceflight;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -18,6 +19,8 @@ public class MainActivity extends Activity {
     private boolean flight = false;
     private int selectedPart = -1;
     private SharedPreferences prefs;
+    private final Handler uiHandler=new Handler();
+    private Runnable telemetryTask;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -205,12 +208,23 @@ public class MainActivity extends Activity {
         });
         TextView hud=text("ORBIT  /  FLIGHT TEST\nDRAG TO STEER  •  HOLD THRUST",11,Color.WHITE,true);hud.setPadding(dp(18),dp(16),dp(18),dp(16));
         root.addView(hud,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
+        TextView telemetry=text("ALT  0 m     SPEED  63 m/s     FUEL  100%",10,0xffd9ecff,true);
+        telemetry.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);telemetry.setPadding(dp(14),dp(8),dp(14),dp(8));
+        telemetry.setBackground(bg(0xc912263b,0xff365572,10));
+        FrameLayout.LayoutParams telemetryLp=new FrameLayout.LayoutParams(-2,dp(38),Gravity.TOP|Gravity.RIGHT);
+        telemetryLp.setMargins(0,dp(14),dp(14),0);root.addView(telemetry,telemetryLp);
+        telemetryTask= new Runnable(){@Override public void run(){
+            if(!flight||game==null)return;
+            telemetry.setText(String.format(Locale.US,"ALT  %.0f m     SPEED  %.0f m/s     FUEL  %.0f%%",game.getAltitude(),game.getSpeed(),game.getFuel()));
+            uiHandler.postDelayed(this,150);
+        }};
+        uiHandler.post(telemetryTask);
         TextView thrust=text("▲\nTHRUST",12,Color.WHITE,true);thrust.setBackground(bg(0xaa246dd0,0xff69a9f6,14));
         FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(dp(112),dp(84),Gravity.RIGHT|Gravity.BOTTOM);tp.setMargins(0,0,dp(22),dp(22));root.addView(thrust,tp);
         thrust.setOnTouchListener((v,e)->{game.setThrust(e.getAction()!=MotionEvent.ACTION_UP&&e.getAction()!=MotionEvent.ACTION_CANCEL);return true;});
         TextView back=text("←  WORKSHOP",10,Color.WHITE,true);back.setPadding(dp(12),0,dp(12),0);back.setBackground(bg(0xaa172943,0xff3d5874,12));
         FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(46),Gravity.BOTTOM|Gravity.LEFT);bp.setMargins(dp(20),0,0,dp(22));root.addView(back,bp);
-        back.setOnClickListener(v->{if(game!=null)game.onPause();showBuilder();});
+        back.setOnClickListener(v->{uiHandler.removeCallbacks(telemetryTask);if(game!=null)game.onPause();showBuilder();});
         root.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_MOVE)game.steer(e.getX()/root.getWidth()-.5f,e.getY()/root.getHeight()-.5f);return true;});
         setContentView(root);
     }
@@ -235,5 +249,5 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onResume(){super.onResume();if(game!=null&&flight)game.onResume();if(builder!=null&&!flight)builder.onResume();}
-    @Override protected void onPause(){if(game!=null)game.onPause();if(builder!=null)builder.onPause();super.onPause();}
+    @Override protected void onPause(){if(telemetryTask!=null)uiHandler.removeCallbacks(telemetryTask);if(game!=null)game.onPause();if(builder!=null)builder.onPause();super.onPause();}
 }
