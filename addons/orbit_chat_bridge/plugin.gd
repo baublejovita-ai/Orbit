@@ -2,6 +2,7 @@
 extends EditorPlugin
 
 var dock: Control
+var status_label: Label
 
 const OUTPUT_PATH := "res://ORBIT_CHAT_CONTEXT.md"
 const MAX_FILE_CHARS := 60000
@@ -46,6 +47,12 @@ func _build_dock() -> Control:
 	note.text = "No tokens or passwords are collected. Review the export before sharing."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(note)
+
+	status_label = Label.new()
+	status_label.name = "Status"
+	status_label.text = "Waiting to export."
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(status_label)
 	return panel
 
 func _export_context() -> void:
@@ -76,10 +83,8 @@ func _export_context() -> void:
 	file.store_string("\n".join(collected))
 	file.close()
 	print("ORBIT Bridge: exported project context to ", OUTPUT_PATH)
-	if dock:
-		var status := dock.get_node_or_null("Status")
-		if status:
-			status.text = "Exported! Review ORBIT_CHAT_CONTEXT.md, then share it through GitHub."
+	if status_label:
+		status_label.text = "Exported! Review ORBIT_CHAT_CONTEXT.md, then share it through GitHub."
 
 func _collect_files(folder: String) -> Array[String]:
 	var result: Array[String] = []
