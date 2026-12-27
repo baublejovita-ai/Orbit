@@ -16,6 +16,7 @@ public class MainActivity extends Activity {
     private BuilderView builder;
     private final ArrayList<String> parts = new ArrayList<>();
     private boolean flight = false;
+    private int selectedPart = -1;
     private SharedPreferences prefs;
 
     @Override public void onCreate(Bundle state) {
@@ -68,6 +69,36 @@ public class MainActivity extends Activity {
         TextView count=text(parts.size()+" PARTS",10,0xffc7d9ec,true);count.setPadding(dp(10),dp(6),dp(10),dp(6));count.setBackground(bg(0xcc142943,0,9));
         FrameLayout.LayoutParams countLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);countLp.setMargins(0,dp(12),dp(12),0);stage.addView(count,countLp);
 
+        // Stack editor: select any placed component, then move it or remove it.
+        LinearLayout stackHeader=new LinearLayout(this);stackHeader.setGravity(Gravity.CENTER_VERTICAL);stackHeader.setPadding(dp(18),0,dp(18),0);
+        TextView stackLabel=text("VEHICLE STACK",10,0xffa8bfd8,true);stackHeader.addView(stackLabel,new LinearLayout.LayoutParams(0,dp(26),1));
+        TextView stackHint=text("TOP → BOTTOM",9,0xff607e9e,true);stackHeader.addView(stackHint);page.addView(stackHeader);
+        HorizontalScrollView stackScroll=new HorizontalScrollView(this);stackScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout stackRow=new LinearLayout(this);stackRow.setGravity(Gravity.CENTER_VERTICAL);stackRow.setPadding(dp(12),dp(2),dp(12),dp(6));
+        for(int i=0;i<parts.size();i++){
+            final int index=i;String part=parts.get(i);
+            TextView chip=text((i+1)+"  "+part,9,selectedPart==i?Color.WHITE:0xffc4d5e6,true);
+            chip.setPadding(dp(12),0,dp(12),0);chip.setBackground(bg(selectedPart==i?0xff245b91:0xff14253a,selectedPart==i?0xff69a9f6:0xff29425e,9));
+            LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-2,dp(34));chipLp.setMargins(0,0,dp(6),0);stackRow.addView(chip,chipLp);
+            chip.setOnClickListener(v->{selectedPart=index;showBuilder();});
+        }
+        if(parts.isEmpty()){
+            TextView empty=text("Add parts below to start your stack",9,0xff7189a3,false);stackRow.addView(empty,new LinearLayout.LayoutParams(-1,dp(34)));
+        }
+        stackScroll.addView(stackRow);page.addView(stackScroll,new LinearLayout.LayoutParams(-1,dp(42)));
+        LinearLayout stackActions=new LinearLayout(this);stackActions.setGravity(Gravity.CENTER_VERTICAL);stackActions.setPadding(dp(12),0,dp(12),dp(7));
+        TextView moveUp=text("MOVE UP",9,0xffdce8f5,true);moveUp.setBackground(bg(0xff18283b,0xff30465e,9));
+        stackActions.addView(moveUp,new LinearLayout.LayoutParams(0,dp(32),1));
+        TextView moveDown=text("MOVE DOWN",9,0xffdce8f5,true);moveDown.setBackground(bg(0xff18283b,0xff30465e,9));
+        LinearLayout.LayoutParams downLp=new LinearLayout.LayoutParams(0,dp(32),1);downLp.setMargins(dp(6),0,0,0);stackActions.addView(moveDown,downLp);
+        TextView removePart=text("REMOVE",9,0xffffc5bd,true);removePart.setBackground(bg(0xff35232a,0xff70404a,9));
+        LinearLayout.LayoutParams removeLp=new LinearLayout.LayoutParams(0,dp(32),1);removeLp.setMargins(dp(6),0,0,0);stackActions.addView(removePart,removeLp);
+        moveUp.setOnClickListener(v->{if(selectedPart>0&&selectedPart<parts.size()){Collections.swap(parts,selectedPart,selectedPart-1);selectedPart--;sync();showBuilder();}});
+        moveDown.setOnClickListener(v->{if(selectedPart>=0&&selectedPart<parts.size()-1){Collections.swap(parts,selectedPart,selectedPart+1);selectedPart++;sync();showBuilder();}});
+        removePart.setOnClickListener(v->{if(selectedPart>=0&&selectedPart<parts.size()){parts.remove(selectedPart);selectedPart=Math.min(selectedPart,parts.size()-1);sync();showBuilder();}});
+        moveUp.setAlpha(selectedPart>0?1f:.38f);moveDown.setAlpha(selectedPart>=0&&selectedPart<parts.size()-1?1f:.38f);removePart.setAlpha(selectedPart>=0?1f:.38f);
+        page.addView(stackActions);
+
         LinearLayout trayTitle=new LinearLayout(this);trayTitle.setGravity(Gravity.CENTER_VERTICAL);trayTitle.setPadding(dp(18),0,dp(18),0);
         TextView partsTitle=text("PARTS CATALOG",10,0xffa8bfd8,true);trayTitle.addView(partsTitle,new LinearLayout.LayoutParams(0,dp(28),1));
         TextView instruction=text("TAP TO ATTACH",9,0xff607e9e,true);trayTitle.addView(instruction);
@@ -82,16 +113,16 @@ public class MainActivity extends Activity {
             TextView glyph=text(item[0].equals("ENGINE")?"◉":item[0].equals("CAPSULE")?"◒":item[0].equals("FINS")?"⌁":item[0].equals("NOSE")?"△":item[0].equals("SEPARATOR")?"⊞":"▤",20,0xff8fc5ed,true);
             tile.addView(glyph,new LinearLayout.LayoutParams(-1,dp(34)));
             TextView name=text(item[0],9,0xffdce8f5,true);tile.addView(name);
-            tile.setOnClickListener(v->{parts.add(item[1]);sync();count.setText(parts.size()+" PARTS");});
+            tile.setOnClickListener(v->{parts.add(item[1]);selectedPart=parts.size()-1;sync();showBuilder();});
         }
         scroll.addView(tray);page.addView(scroll,new LinearLayout.LayoutParams(-1,dp(82)));
 
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setPadding(dp(12),dp(8),dp(12),dp(10));actions.setBackgroundColor(0xff0c1727);
         TextView undo=text("UNDO",10,0xffd3e2f1,true);undo.setBackground(bg(0xff18283b,0xff30465e,11));
         actions.addView(undo,new LinearLayout.LayoutParams(dp(72),dp(46)));
-        undo.setOnClickListener(v->{if(!parts.isEmpty()){parts.remove(parts.size()-1);sync();count.setText(parts.size()+" PARTS");}});
+        undo.setOnClickListener(v->{if(!parts.isEmpty()){parts.remove(parts.size()-1);selectedPart=Math.min(selectedPart,parts.size()-1);sync();showBuilder();}});
         TextView clear=text("CLEAR",10,0xffb7c8da,true);LinearLayout.LayoutParams clearLp=new LinearLayout.LayoutParams(dp(72),dp(46));clearLp.setMargins(dp(7),0,0,0);actions.addView(clear,clearLp);
-        clear.setBackground(bg(0xff18283b,0xff30465e,11));clear.setOnClickListener(v->{parts.clear();sync();count.setText("0 PARTS");});
+        clear.setBackground(bg(0xff18283b,0xff30465e,11));clear.setOnClickListener(v->{parts.clear();selectedPart=-1;sync();showBuilder();});
         TextView spacer=text("VEHICLE DESIGN",9,0xff607e9e,true);actions.addView(spacer,new LinearLayout.LayoutParams(0,dp(46),1));
         TextView launch=text("LAUNCH  ↗",12,Color.WHITE,true);launch.setBackground(bg(0xff2475d8,0xff4a9cff,11));
         actions.addView(launch,new LinearLayout.LayoutParams(dp(126),dp(46)));launch.setOnClickListener(v->showFlight());
