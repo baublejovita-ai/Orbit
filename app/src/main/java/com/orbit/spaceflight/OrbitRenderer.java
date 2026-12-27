@@ -20,7 +20,7 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     private int program, posHandle, colorHandle, matrixHandle;
     private FloatBuffer sphere, ship, stars;
     private int sphereCount, starCount;
-    private volatile float yaw=0,pitch=0,speed=0.15f;
+    private volatile float yaw=0,pitch=0,speed=0.15f,altitude=0,fuel=100;
     private volatile boolean thrust=false;
     private float travel=0;
 
@@ -56,7 +56,10 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     private final String vertex="attribute vec3 aPosition; uniform mat4 uMVP; void main(){gl_Position=uMVP*vec4(aPosition,1.0);}";
     private final String fragment="precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}";
     public void steer(float x,float y){yaw+=x*2.8f;pitch=Math.max(-1.1f,Math.min(1.1f,pitch+y*2.8f));}
-    public void setThrust(boolean b){thrust=b;}
+    public void setThrust(boolean b){thrust=b&&fuel>0;}
+    public float getAltitude(){return altitude;}
+    public float getSpeed(){return speed*420f;}
+    public float getFuel(){return fuel;}
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         GLES20.glClearColor(0.008f,0.015f,0.045f,1);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
@@ -81,7 +84,7 @@ public class OrbitRenderer implements GLSurfaceView.Renderer {
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,65,(float)w/Math.max(1,h),0.1f,100f);}
     @Override public void onDrawFrame(GL10 gl){
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
-        if(thrust)speed=Math.min(1.8f,speed+0.006f);else speed=Math.max(0.15f,speed-0.0015f);travel+=speed*0.012f;
+        if(thrust&&fuel>0){speed=Math.min(1.8f,speed+0.006f);fuel=Math.max(0,fuel-0.035f);if(fuel<=0)thrust=false;}else speed=Math.max(0.15f,speed-0.0015f);\n        altitude=Math.max(0,altitude+(speed-.15f)*1.8f);travel+=speed*0.012f;
         Matrix.setLookAtM(view,0,0,0,4,0,0,0,0,1,0);Matrix.multiplyMM(vp,0,projection,0,view,0);
         draw(stars,starCount,GLES20.GL_POINTS,0,0,0,1,0.65f,0.9f,1);
         draw(sphere,sphereCount,GLES20.GL_TRIANGLES,-3.1f+(float)Math.sin(travel)*.2f,-1.1f,-12,2.1f,0.13f,0.42f,0.85f);
